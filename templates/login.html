@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if show_forgot %}Lupa Password{% else %}Masuk{% endif %} — GAMEZONE TOPUP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-canvas: #000000;
+            --input-bg: #131316;
+            --input-border: rgba(255, 255, 255, 0.11);
+            --input-border-focus: rgba(239, 68, 68, 0.55);
+            --text-primary: #f5f5f7;
+            --text-secondary: #8e8e93;
+            --text-muted: #636366;
+            --accent-start: #b93836;
+            --accent-end: #f04848;
+            --accent-link: #ef4444;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        .gz-auth-shell {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 24px;
+            background: #000000;
+        }
+
+        .gz-auth-grid {
+            width: 100%;
+            max-width: 1080px;
+            display: grid;
+            grid-template-columns: minmax(340px, 460px) minmax(320px, 400px);
+            gap: 72px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* === PANEL VISUAL KIRI + AMBIENT GLOW === */
+        .gz-visual-stage {
+            position: relative;
+            width: 100%;
+            height: min(670px, 84vh);
+            min-height: 520px;
+        }
+
+        .gz-visual-stage::before {
+            content: "";
+            position: absolute;
+            inset: -28px;
+            border-radius: 44px;
+            background:
+                radial-gradient(circle at 30% 25%, rgba(167, 243, 208, 0.22), transparent 55%),
+                radial-gradient(circle at 70% 78%, rgba(74, 222, 128, 0.20), transparent 60%),
+                radial-gradient(circle at 50% 50%, rgba(34, 197, 94, 0.14), transparent 72%);
+            filter: blur(48px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .gz-visual-card {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            border-radius: 28px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: #0b130f;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Artwork bawaan (voxel sunlit landscape) jika belum pasang gambar custom */
+        .gz-visual-fallback {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Gambar custom opsional: taruh di static/img/login-hero.jpg */
+        .gz-visual-custom {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            z-index: 2;
+        }
+
+        .gz-visual-scrim {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            background:
+                linear-gradient(180deg, rgba(0, 0, 0, 0.06) 0%, rgba(0, 0, 0, 0.12) 48%, rgba(0, 0, 0, 0.86) 100%);
+            pointer-events: none;
+        }
+
+        .gz-visual-brand {
+            position: absolute;
+            left: 28px;
+            right: 28px;
+            bottom: 28px;
+            z-index: 4;
+        }
+
+        .gz-brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .gz-brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+        }
+
+        .gz-brand-name {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            line-height: 1;
+        }
+
+        .gz-brand-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 9px;
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .gz-brand-tagline {
+            font-size: 13.5px;
+            color: rgba(255, 255, 255, 0.72);
+            line-height: 1.45;
+        }
+
+        /* === PANEL FORM KANAN === */
+        .gz-form-col {
+            width: 100%;
+            max-width: 390px;
+            margin: 0 auto;
+        }
+
+        .gz-form-heading {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            text-align: center;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .gz-form-sub {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 26px;
+        }
+
+        /* Flash Alerts */
+        .gz-flash-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .gz-flash {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.45;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+            color: #e4e4e7;
+        }
+
+        .gz-flash.danger,
+        .gz-flash.error {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+
+        .gz-flash.success {
+            background: rgba(34, 197, 94, 0.12);
+            border-color: rgba(34, 197, 94, 0.35);
+            color: #86efac;
+        }
+
+        .gz-flash.info,
+        .gz-flash.warning {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.35);
+            color: #93c5fd;
+        }
+
+        .gz-flash-close {
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.7;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            padding: 0 2px;
+        }
+
+        .gz-flash-close:hover {
+            opacity: 1;
+        }
+
+        /* Form Inputs */
+        .gz-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .gz-field {
+            position: relative;
+            width: 100%;
+        }
+
+        .gz-field-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: color 0.18s ease;
+        }
+
+        .gz-input {
+            width: 100%;
+            height: 48px;
+            padding: 0 44px 0 44px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .gz-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .gz-input:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .gz-input:focus {
+            background: #17171b;
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+        }
+
+        .gz-field:focus-within .gz-field-icon {
+            color: #d4d4d8;
+        }
+
+        /* Override autofill Chrome agar tetap dark */
+        .gz-input:-webkit-autofill,
+        .gz-input:-webkit-autofill:hover,
+        .gz-input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text-primary);
+            -webkit-box-shadow: 0 0 0 1000px #131316 inset;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .gz-eye-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .gz-eye-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* Row Ingat Saya & Lupa Password */
+        .gz-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 2px 2px 8px;
+            font-size: 13px;
+        }
+
+        .gz-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .gz-check input {
+            width: 15px;
+            height: 15px;
+            accent-color: #ef4444;
+            cursor: pointer;
+        }
+
+        .gz-link-muted {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.18s ease;
+        }
+
+        .gz-link-muted:hover {
+            color: var(--text-primary);
+        }
+
+        /* Tombol Pill Utama & Sekunder */
+        .gz-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .gz-btn {
+            width: 100%;
+            height: 48px;
+            border-radius: 9999px;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+        }
+
+        .gz-btn:active {
+            transform: scale(0.99);
+        }
+
+        .gz-btn-primary {
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            background: linear-gradient(90deg, var(--accent-start) 0%, var(--accent-end) 100%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 10px 28px rgba(239, 68, 68, 0.24);
+        }
+
+        .gz-btn-primary:hover {
+            filter: brightness(1.07);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 12px 34px rgba(239, 68, 68, 0.34);
+        }
+
+        .gz-btn-secondary {
+            background: linear-gradient(180deg, #141418 0%, #09090b 100%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #e4e4e7;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .gz-btn-secondary:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            background: linear-gradient(180deg, #1a1a20 0%, #0e0e12 100%);
+        }
+
+        /* Footer Switch Auth */
+        .gz-footer-note {
+            margin-top: 34px;
+            text-align: center;
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        .gz-footer-note a {
+            color: var(--accent-link);
+            font-weight: 600;
+            text-decoration: none;
+            margin-left: 4px;
+        }
+
+        .gz-footer-note a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsif Tablet & Mobile */
+        @media (max-width: 920px) {
+            .gz-auth-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+                max-width: 440px;
+            }
+
+            .gz-visual-stage {
+                height: 220px;
+                min-height: 220px;
+            }
+
+            .gz-visual-brand {
+                left: 20px;
+                right: 20px;
+                bottom: 20px;
+            }
+
+            .gz-brand-name {
+                font-size: 22px;
+            }
+
+            .gz-form-heading {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="gz-auth-shell">
+        <div class="gz-auth-grid">
+            <!-- Panel Visual Kiri -->
+            <section class="gz-visual-stage" aria-label="GameZone TopUp Showcase">
+                <div class="gz-visual-card">
+                    <!-- Artwork Voxel Sunlit Bawaan (100% Offline Ready) -->
+                    <svg class="gz-visual-fallback" viewBox="0 0 600 840" preserveAspectRatio="xMidYMid slice"
+                        xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="skyGrad" x1="0" y1="0" x2="0.4" y2="1">
+                                <stop offset="0%" stop-color="#e5f0ea" />
+                                <stop offset="32%" stop-color="#c3ded3" />
+                                <stop offset="62%" stop-color="#4e7d63" />
+                                <stop offset="100%" stop-color="#0b1812" />
+                            </linearGradient>
+                            <radialGradient id="sunGlow" cx="30%" cy="22%" r="48%">
+                                <stop offset="0%" stop-color="#fff8dc" stop-opacity="0.95" />
+                                <stop offset="45%" stop-color="#d9f99d" stop-opacity="0.35" />
+                                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                            </radialGradient>
+                            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#3b7a78" />
+                                <stop offset="45%" stop-color="#173c3c" />
+                                <stop offset="100%" stop-color="#061210" />
+                            </linearGradient>
+                            <linearGradient id="rayGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#fefce8" stop-opacity="0.35" />
+                                <stop offset="100%" stop-color="#fefce8" stop-opacity="0" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Langit & Cahaya Matahari -->
+                        <rect width="600" height="840" fill="url(#skyGrad)" />
+                        <rect width="600" height="520" fill="url(#sunGlow)" />
+
+                        <!-- Menara & Tebing Voxel Latar Belakang -->
+                        <g opacity="0.55">
+                            <rect x="240" y="95" width="95" height="260" fill="#9fb8b4" />
+                            <rect x="335" y="135" width="60" height="220" fill="#82a19d" />
+                            <rect x="135" y="150" width="85" height="210" fill="#b4cac6" />
+                            <rect x="415" y="80" width="110" height="290" fill="#779693" />
+                        </g>
+
+                        <!-- Sinar Volumetrik Diagonal -->
+                        <polygon points="80,0 260,0 440,560 180,560" fill="url(#rayGrad)" />
+                        <polygon points="210,0 340,0 560,520 380,520" fill="url(#rayGrad)" opacity="0.7" />
+
+                        <!-- Kanopi Pohon Voxel Atas -->
+                        <g>
+                            <rect x="0" y="0" width="145" height="80" fill="#163522" />
+                            <rect x="320" y="0" width="280" height="110" fill="#0f291a" />
+                            <rect x="380" y="70" width="220" height="90" fill="#1b432b" />
+                            <rect x="440" y="130" width="160" height="75" fill="#255c39" />
+                        </g>
+
+                        <!-- Gugusan Pohon Voxel Tengah Kiri -->
+                        <g>
+                            <rect x="92" y="340" width="38" height="200" fill="#3a281d" />
+                            <rect x="118" y="340" width="12" height="200" fill="#271a12" />
+                            <rect x="28" y="210" width="165" height="105" fill="#2d6a3e" />
+                            <rect x="55" y="175" width="115" height="65" fill="#4f9d4c" />
+                            <rect x="75" y="155" width="75" height="35" fill="#84cc16" />
+                            <rect x="15" y="275" width="120" height="68" fill="#1e4b2b" />
+                        </g>
+
+                        <!-- Gugusan Pohon Voxel Tengah Kanan -->
+                        <g>
+                            <rect x="368" y="365" width="44" height="210" fill="#3b2619" />
+                            <rect x="396" y="365" width="16" height="210" fill="#24160e" />
+                            <rect x="275" y="255" width="215" height="115" fill="#235733" />
+                            <rect x="310" y="205" width="155" height="75" fill="#469143" />
+                            <rect x="340" y="182" width="95" height="42" fill="#84cc16" />
+                            <rect x="435" y="295" width="165" height="110" fill="#173a22" />
+                        </g>
+
+                        <!-- Dataran Rumput Berundak -->
+                        <g>
+                            <rect x="0" y="485" width="245" height="48" fill="#5aa83f" />
+                            <rect x="0" y="520" width="245" height="65" fill="#402d20" />
+                            <rect x="375" y="505" width="225" height="45" fill="#4b9436" />
+                            <rect x="375" y="540" width="225" height="75" fill="#332318" />
+                            <rect x="445" y="468" width="155" height="42" fill="#65b843" />
+                            <rect x="0" y="565" width="170" height="90" fill="#1d4227" />
+                        </g>
+
+                        <!-- Danau Voxel & Refleksi -->
+                        <rect x="0" y="575" width="600" height="265" fill="url(#waterGrad)" />
+                        <g opacity="0.35">
+                            <rect x="180" y="600" width="170" height="10" fill="#a7f3d0" />
+                            <rect x="220" y="625" width="110" height="8" fill="#fef08a" />
+                            <rect x="145" y="655" width="215" height="9" fill="#6ee7b7" />
+                            <rect x="255" y="690" width="130" height="8" fill="#99f6e4" />
+                        </g>
+
+                        <!-- Tepian Gelap Depan -->
+                        <rect x="0" y="695" width="165" height="145" fill="#0d2316" />
+                        <rect x="440" y="675" width="160" height="165" fill="#091a10" />
+                        <rect x="0" y="750" width="600" height="90" fill="#050d09" />
+                    </svg>
+
+                    <!-- Opsional: otomatis tampil jika kamu simpan file gambar di static/img/login-hero.jpg -->
+                    <img class="gz-visual-custom" src="{{ url_for('static', filename='img/login-hero.jpg') }}"
+                        alt="GameZone TopUp" onerror="this.style.display='none';">
+
+                    <div class="gz-visual-scrim"></div>
+
+                    <div class="gz-visual-brand">
+                        <div class="gz-brand-lockup">
+                            <span class="gz-brand-icon" aria-hidden="true">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                                    <rect x="2" y="6" width="20" height="12" rx="6" stroke="currentColor"
+                                        stroke-width="2.1" />
+                                    <path d="M7 12H11M9 10V14" stroke="currentColor" stroke-width="2.1"
+                                        stroke-linecap="round" />
+                                    <circle cx="15.5" cy="11" r="1.15" fill="currentColor" />
+                                    <circle cx="17.5" cy="13" r="1.15" fill="currentColor" />
+                                </svg>
+                            </span>
+                            <span class="gz-brand-name">GameZone</span>
+                            <span class="gz-brand-pill">TOPUP</span>
+                        </div>
+                        <p class="gz-brand-tagline">Platform top-up game instan, aman, dan terpercaya.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Panel Form Kanan -->
+            <section class="gz-form-col">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="gz-flash-stack" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                    <div class="gz-flash {{ category }}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="gz-flash-close" onclick="this.parentElement.remove()"
+                            aria-label="Tutup">×</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+                {% if show_forgot %}
+                <h1 class="gz-form-heading">Lupa Password</h1>
+                <p class="gz-form-sub">Masukkan email terdaftar untuk mengajukan pemulihan password akun Anda.</p>
+
+                <form action="{{ url_for('auth.forgot_password') }}" method="POST" class="gz-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="gz-field">
+                        <span class="gz-field-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                <path d="m3 7 9 6 9-6" />
+                            </svg>
+                        </span>
+                        <input type="email" id="forgot_email" name="email" class="gz-input"
+                            placeholder="Alamat email terdaftar" required autofocus>
+                    </div>
+
+                    <div class="gz-btn-group">
+                        <button type="submit" class="gz-btn gz-btn-primary">
+                            Kirim Permintaan Reset
+                        </button>
+                        <a href="{{ url_for('auth.login') }}" class="gz-btn gz-btn-secondary">
+                            Kembali ke Halaman Masuk
+                        </a>
+                    </div>
+                </form>
+
+                <p class="gz-footer-note">
+                    Sudah ingat password?
+                    <a href="{{ url_for('auth.login') }}">Masuk</a>
+                </p>
+                {% else %}
+                <h1 class="gz-form-heading">Masuk ke Akun</h1>
+                <p class="gz-form-sub">Pantau transaksi, riwayat top-up, dan klaim voucher member.</p>
+
+                <form action="{{ url_for('auth.login') }}" method="POST" class="gz-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+                    <div class="gz-field">
+                        <span class="gz-field-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                <path d="m3 7 9 6 9-6" />
+                            </svg>
+                        </span>
+                        <input type="text" id="identifier" name="identifier" class="gz-input"
+                            value="{{ identifier or '' }}" placeholder="Email atau username" autocomplete="username"
+                            required autofocus>
+                    </div>
+
+                    <div class="gz-field">
+                        <span class="gz-field-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="11" width="14" height="10" rx="2" />
+                                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                            </svg>
+                        </span>
+                        <input type="password" id="login_password" name="password" class="gz-input"
+                            placeholder="Password" autocomplete="current-password" required>
+                        <button type="button" class="gz-eye-btn" id="toggleLoginPass" aria-label="Tampilkan password">
+                            <svg id="eyeIconOpen" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg id="eyeIconClosed" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                style="display:none;">
+                                <path
+                                    d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a20.6 20.6 0 0 1 5.06-5.94" />
+                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a20.7 20.7 0 0 1-2.16 3.19" />
+                                <path d="m1 1 22 22" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="gz-meta-row">
+                        <label class="gz-check">
+                            <input type="checkbox" name="remember">
+                            <span>Ingat saya</span>
+                        </label>
+                        <a href="{{ url_for('auth.forgot_password') }}" class="gz-link-muted">Lupa password?</a>
+                    </div>
+
+                    <div class="gz-btn-group">
+                        <button type="submit" class="gz-btn gz-btn-primary">
+                            Masuk ke Akun
+                        </button>
+                        <a href="{{ url_for('main.index') }}" class="gz-btn gz-btn-secondary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m15 18-6-6 6-6" />
+                            </svg>
+                            Kembali ke Beranda
+                        </a>
+                    </div>
+                </form>
+
+                <p class="gz-footer-note">
+                    Belum punya akun?
+                    <a href="{{ url_for('auth.register') }}">Daftar</a>
+                </p>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('toggleLoginPass');
+            const passInput = document.getElementById('login_password');
+            const eyeOpen = document.getElementById('eyeIconOpen');
+            const eyeClosed = document.getElementById('eyeIconClosed');
+
+            if (toggleBtn && passInput) {
+                toggleBtn.addEventListener('click', function () {
+                    const isHidden = passInput.type === 'password';
+                    passInput.type = isHidden ? 'text' : 'password';
+                    if (eyeOpen && eyeClosed) {
+                        eyeOpen.style.display = isHidden ? 'none' : 'block';
+                        eyeClosed.style.display = isHidden ? 'block' : 'none';
+                    }
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>

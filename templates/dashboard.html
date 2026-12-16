@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Pengguna{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="dashboard-layout">
+        <!-- Sidebar Dashboard Pengguna -->
+        <aside class="dashboard-sidebar card">
+            <div class="sidebar-user-card">
+                <div class="user-avatar-lg">{{ current_user.initials }}</div>
+                <div class="sidebar-user-info">
+                    <strong>{{ current_user.full_name }}</strong>
+                    <span>{{ current_user.email }}</span>
+                </div>
+            </div>
+
+            <nav class="dashboard-nav" aria-label="Menu Dashboard Pengguna">
+                <a href="{{ url_for('user.dashboard') }}"
+                    class="dash-nav-item {% if active_section == 'overview' %}active{% endif %}">
+                    Overview
+                </a>
+                <a href="{{ url_for('user.profile') }}" class="dash-nav-item">
+                    Profil Saya
+                </a>
+                <a href="{{ url_for('user.profile') }}#edit-profil" class="dash-nav-item">
+                    Edit Profil
+                </a>
+                <a href="{{ url_for('user.profile') }}#ubah-password" class="dash-nav-item">
+                    Ubah Password
+                </a>
+                <a href="{{ url_for('user.history') }}" class="dash-nav-item">
+                    Riwayat Transaksi
+                </a>
+                <a href="{{ url_for('user.vouchers') }}"
+                    class="dash-nav-item {% if active_section == 'vouchers' %}active{% endif %}">
+                    Voucher Saya
+                </a>
+                <a href="{{ url_for('user.notifications') }}"
+                    class="dash-nav-item {% if active_section == 'notifications' %}active{% endif %}">
+                    <span>Notifikasi</span>
+                    {% if unread_notif_count > 0 %}
+                    <span class="badge badge-danger">{{ unread_notif_count }}</span>
+                    {% endif %}
+                </a>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('admin.dashboard') }}" class="dash-nav-item dash-nav-admin">
+                    Buka Dashboard Admin
+                </a>
+                {% endif %}
+                <form action="{{ url_for('auth.logout') }}" method="POST" class="dash-logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="dash-nav-item dash-nav-logout">Logout</button>
+                </form>
+            </nav>
+        </aside>
+
+        <!-- Konten Utama Dashboard -->
+        <div class="dashboard-main">
+            {% if active_section == 'vouchers' %}
+            <div class="page-header-row">
+                <div>
+                    <h1 class="page-title">Voucher Tersedia</h1>
+                    <p class="page-subtitle">Salin dan gunakan kode voucher berikut saat melakukan checkout.</p>
+                </div>
+                <a href="{{ url_for('games.catalog') }}" class="btn btn-primary btn-sm">Mulai Top Up</a>
+            </div>
+
+            {% if active_vouchers %}
+            <div class="voucher-grid">
+                {% for v in active_vouchers %}
+                <div class="card voucher-card">
+                    <div class="voucher-card-top">
+                        <span class="badge badge-success">{{ v.status_label }}</span>
+                        <span class="voucher-expiry">Berlaku s.d. {{ v.end_date|date_id(false) }}</span>
+                    </div>
+                    <h3 class="voucher-title">{{ v.title }}</h3>
+                    <p class="voucher-desc">{{ v.description or 'Gunakan kode ini pada halaman detail game atau
+                        checkout.' }}</p>
+                    <div class="voucher-meta-list">
+                        <span>
+                            Diskon:
+                            <strong>
+                                {% if v.discount_type == 'percent' %}
+                                {{ v.discount_value }}%
+                                {% else %}
+                                {{ v.discount_value|rupiah }}
+                                {% endif %}
+                            </strong>
+                        </span>
+                        <span>Min. Belanja: <strong>{{ v.min_purchase|rupiah }}</strong></span>
+                        {% if v.max_discount %}
+                        <span>Maks. Potongan: <strong>{{ v.max_discount|rupiah }}</strong></span>
+                        {% endif %}
+                    </div>
+                    <div class="voucher-code-bar">
+                        <code>{{ v.code }}</code>
+                        <button type="button" class="btn btn-primary btn-sm" data-copy="{{ v.code }}">Salin
+                            Kode</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card empty-state-box">
+                <h3>Belum Ada Voucher Aktif</h3>
+                <p>Nantikan promo dan voucher diskon terbaru di halaman Promo.</p>
+            </div>
+            {% endif %}
+
+            {% elif active_section == 'notifications' %}
+            <div class="page-header-row">
+                <div>
+                    <h1 class="page-title">Notifikasi</h1>
+                    <p class="page-subtitle">Pembaruan status transaksi, keamanan akun, dan balasan CS.</p>
+                </div>
+                {% if unread_notif_count > 0 %}
+                <form action="{{ url_for('user.mark_notifications_read') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Tandai Semua Dibaca</button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if notifications %}
+            <div class="notif-list">
+                {% for n in notifications %}
+                <div class="card notif-card {% if not n.is_read %}unread{% endif %}">
+                    <div class="notif-card-head">
+                        <strong>{{ n.title }}</strong>
+                        <span class="tx-date">{{ n.created_at|date_id }}</span>
+                    </div>
+                    <p>{{ n.message }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card empty-state-box">
+                <h3>Belum Ada Notifikasi</h3>
+                <p>Semua informasi terbaru terkait pesanan Anda akan muncul di sini.</p>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <!-- Overview Dashboard -->
+            <div class="page-header-row">
+                <div>
+                    <h1 class="page-title">Dashboard Pengguna</h1>
+                    <p class="page-subtitle">Halo, {{ current_user.full_name }}! Berikut ringkasan aktivitas akun Anda.
+                    </p>
+                </div>
+                <a href="{{ url_for('games.catalog') }}" class="btn btn-primary btn-sm">+ Top Up Game</a>
+            </div>
+
+            <div class="stats-grid-3">
+                <div class="card stat-card stat-blue">
+                    <span class="stat-label">Total Transaksi</span>
+                    <strong class="stat-value">{{ total_transactions }}</strong>
+                    <span class="stat-sub">Semua pesanan tercatat</span>
+                </div>
+                <div class="card stat-card stat-purple">
+                    <span class="stat-label">Total Pembelian</span>
+                    <strong class="stat-value">{{ total_spent|rupiah }}</strong>
+                    <span class="stat-sub">Transaksi terbayar</span>
+                </div>
+                <div class="card stat-card stat-green">
+                    <span class="stat-label">Transaksi Berhasil</span>
+                    <strong class="stat-value">{{ success_transactions }}</strong>
+                    <span class="stat-sub">Pesanan selesai</span>
+                </div>
+            </div>
+
+            <div class="dashboard-overview-grid">
+                <div class="card">
+                    <div class="card-header-between">
+                        <h2>Transaksi Terakhir</h2>
+                        <a href="{{ url_for('user.history') }}" class="link-sm">Lihat Semua →</a>
+                    </div>
+
+                    {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>No. Invoice</th>
+                                    <th>Game</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for tx in recent_transactions %}
+                                <tr>
+                                    <td><strong>{{ tx.invoice_number }}</strong></td>
+                                    <td>
+                                        {{ tx.game.name }}
+                                        <div class="text-muted-sm">{{ tx.primary_item_name }}</div>
+                                    </td>
+                                    <td>{{ tx.total_amount|rupiah }}</td>
+                                    <td>
+                                        <span class="badge {{ tx.payment_status|status_class }}">{{ tx.payment_status
+                                            }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                                            class="link-sm">Detail</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        Belum ada transaksi. <a href="{{ url_for('games.catalog') }}">Mulai top-up sekarang!</a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="welcome-promo-card">
+                    <span class="hero-badge">Member Aktif</span>
+                    <h3>Selamat Datang, {{ current_user.full_name.split()[0] }}!</h3>
+                    <p>Gunakan kode voucher aktif di halaman Promo untuk potongan harga top-up game favoritmu.</p>
+                    <a href="{{ url_for('main.promo') }}" class="btn btn-white btn-sm">Cek Voucher Promo</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

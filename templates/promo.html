@@ -1,0 +1,880 @@
+{% extends "base.html" %}
+{% block title %}Promo & Voucher{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ==================== BREADCRUMB WRAPPER ==================== */
+    .gz-promo-crumb-wrap {
+        padding-top: 22px;
+        padding-bottom: 12px;
+    }
+
+    /* ==================== CENTER-PEEK PROMO CAROUSEL ==================== */
+    .gz-promo-stage-band {
+        width: 100%;
+        background: #07080b;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 28px 0 22px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .gz-carousel-viewport {
+        --slide-w: min(760px, 64vw);
+        --slide-gap: 20px;
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        user-select: none;
+        touch-action: pan-y;
+        cursor: grab;
+        padding: 6px 0;
+    }
+
+    .gz-carousel-viewport.is-dragging {
+        cursor: grabbing;
+    }
+
+    /* Vignette halus di ujung kiri & kanan layar */
+    .gz-carousel-viewport::before,
+    .gz-carousel-viewport::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 84px;
+        z-index: 6;
+        pointer-events: none;
+    }
+
+    .gz-carousel-viewport::before {
+        left: 0;
+        background: linear-gradient(90deg, #07080b 0%, rgba(7, 8, 11, 0) 100%);
+    }
+
+    .gz-carousel-viewport::after {
+        right: 0;
+        background: linear-gradient(270deg, #07080b 0%, rgba(7, 8, 11, 0) 100%);
+    }
+
+    .gz-carousel-track {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: var(--slide-gap);
+        will-change: transform;
+        transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gz-carousel-track.no-transition {
+        transition: none !important;
+    }
+
+    .gz-promo-slide {
+        flex: 0 0 var(--slide-w);
+        width: var(--slide-w);
+        height: 295px;
+        border-radius: 18px;
+        overflow: hidden;
+        position: relative;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #101217;
+        opacity: 0.36;
+        filter: brightness(0.62);
+        transform: scale(0.94);
+        transition:
+            opacity 0.38s ease,
+            filter 0.38s ease,
+            transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.38s ease,
+            border-color 0.38s ease;
+    }
+
+    .gz-promo-slide.is-active {
+        opacity: 1;
+        filter: brightness(1);
+        transform: scale(1);
+        border-color: rgba(255, 255, 255, 0.22);
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+        z-index: 3;
+    }
+
+    /* Gambar Custom Penuh (jika file static/img/promo-1.jpg dst. tersedia) */
+    .gz-slide-custom-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 5;
+        display: block;
+    }
+
+    /* ==================== LAYOUT BANNER BAWAAN ==================== */
+    .gz-slide-art {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 22px 26px 16px;
+        color: #ffffff;
+        overflow: hidden;
+    }
+
+    .gz-theme-coral {
+        background:
+            radial-gradient(circle at 86% 24%, rgba(251, 146, 60, 0.32), transparent 46%),
+            linear-gradient(120deg, #69171a 0%, #b91c1c 48%, #ea580c 100%);
+    }
+
+    .gz-theme-emerald {
+        background:
+            radial-gradient(circle at 84% 24%, rgba(110, 231, 183, 0.26), transparent 48%),
+            linear-gradient(120deg, #062819 0%, #115e3b 52%, #0f766e 100%);
+    }
+
+    .gz-theme-royal {
+        background:
+            radial-gradient(circle at 86% 24%, rgba(196, 181, 253, 0.28), transparent 48%),
+            linear-gradient(120deg, #17153b 0%, #3730a3 52%, #6d28d9 100%);
+    }
+
+    .gz-theme-obsidian {
+        background:
+            radial-gradient(circle at 84% 26%, rgba(74, 222, 128, 0.22), transparent 50%),
+            linear-gradient(120deg, #0b0c10 0%, #151821 55%, #112e20 100%);
+    }
+
+    .gz-slide-top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .gz-slide-brand-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.34);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #f4f4f5;
+    }
+
+    .gz-slide-period {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.85);
+        background: rgba(0, 0, 0, 0.26);
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+
+    .gz-slide-body {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin: auto 0;
+    }
+
+    .gz-slide-copy {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .gz-slide-title {
+        font-size: clamp(20px, 2.2vw, 27px);
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+        color: #ffffff !important;
+        margin: 0 0 14px;
+    }
+
+    .gz-slide-metrics {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .gz-metric-box {
+        background: rgba(8, 10, 15, 0.68);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 8px 14px;
+        min-width: 118px;
+    }
+
+    .gz-metric-box span {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.72);
+        margin-bottom: 2px;
+    }
+
+    .gz-metric-box strong {
+        display: block;
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.1;
+        color: #facc15;
+        letter-spacing: -0.02em;
+    }
+
+    .gz-metric-box.is-light strong {
+        color: #ffffff;
+    }
+
+    /* Kartu Visual Ringkas Kanan (Tanpa Overlapping) */
+    .gz-slide-visual {
+        flex-shrink: 0;
+        width: 132px;
+        height: 132px;
+        border-radius: 20px;
+        background: rgba(0, 0, 0, 0.24);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        padding: 12px;
+    }
+
+    .gz-slide-visual-big {
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+    }
+
+    .gz-slide-visual-sub {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: rgba(255, 255, 255, 0.78);
+    }
+
+    .gz-slide-foot {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.82);
+    }
+
+    .gz-slide-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #09090b !important;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .gz-slide-cta:hover {
+        background: #f4f4f5;
+        transform: translateY(-1px);
+    }
+
+    /* ==================== TOMBOL PANAH DI LUAR TEPI BANNER AKTIF ==================== */
+    .gz-carousel-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(10, 11, 15, 0.88);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .gz-carousel-arrow:hover {
+        background: #1b1d24;
+        border-color: rgba(255, 255, 255, 0.45);
+        transform: translateY(-50%) scale(1.06);
+    }
+
+    /* Posisi tepat 12px di luar tepi kiri & kanan banner utama (tidak menimpa isi) */
+    .gz-carousel-prev {
+        left: calc(50% - (var(--slide-w) / 2) - 52px);
+    }
+
+    .gz-carousel-next {
+        right: calc(50% - (var(--slide-w) / 2) - 52px);
+    }
+
+    /* ==================== DOTS INDIKATOR ==================== */
+    .gz-carousel-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 16px;
+    }
+
+    .gz-carousel-dot {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.24);
+        cursor: pointer;
+        transition: width 0.22s ease, background 0.22s ease;
+    }
+
+    .gz-carousel-dot.is-active {
+        width: 22px;
+        background: #ef4444;
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 1024px) {
+        .gz-carousel-viewport {
+            --slide-w: 82vw;
+            --slide-gap: 14px;
+        }
+
+        .gz-carousel-viewport::before,
+        .gz-carousel-viewport::after {
+            width: 32px;
+        }
+
+        .gz-carousel-prev {
+            left: 12px;
+        }
+
+        .gz-carousel-next {
+            right: 12px;
+        }
+    }
+
+    @media (max-width: 680px) {
+        .gz-carousel-viewport {
+            --slide-w: 88vw;
+            --slide-gap: 10px;
+        }
+
+        .gz-promo-slide {
+            height: auto;
+            min-height: 245px;
+        }
+
+        .gz-slide-art {
+            padding: 18px 18px 14px;
+            gap: 14px;
+        }
+
+        .gz-slide-visual {
+            display: none;
+        }
+
+        .gz-carousel-arrow {
+            width: 34px;
+            height: 34px;
+        }
+
+        .gz-slide-foot {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container gz-promo-crumb-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Beranda</a>
+        <span>/</span>
+        <span class="current">Promo & Voucher</span>
+    </nav>
+</div>
+
+<!-- Banner Carousel Promo Geser (Center-Peek Style) -->
+<section class="gz-promo-stage-band" aria-label="Banner Promo Unggulan">
+    <div class="gz-carousel-viewport" id="promoCarouselViewport">
+        <button type="button" class="gz-carousel-arrow gz-carousel-prev" id="promoPrevBtn"
+            aria-label="Banner sebelumnya">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6" />
+            </svg>
+        </button>
+
+        <div class="gz-carousel-track" id="promoCarouselTrack">
+            <!-- Slide 1: Flash Promo Diskon 50% -->
+            <div class="gz-promo-slide" data-slide-index="0">
+                <img class="gz-slide-custom-img" src="{{ url_for('static', filename='img/promo-1.jpg') }}"
+                    alt="Flash Promo Top Up 50%" onerror="this.remove();">
+                <div class="gz-slide-art gz-theme-coral">
+                    <div class="gz-slide-top">
+                        <span class="gz-slide-brand-tag">GameZone Flash Sale</span>
+                        <span class="gz-slide-period">Kuota Terbatas</span>
+                    </div>
+                    <div class="gz-slide-body">
+                        <div class="gz-slide-copy">
+                            <h2 class="gz-slide-title">Flash Promo Top Up Semua Game Populer</h2>
+                            <div class="gz-slide-metrics">
+                                <div class="gz-metric-box">
+                                    <span>Diskon s/d</span>
+                                    <strong>50%</strong>
+                                </div>
+                                <div class="gz-metric-box is-light">
+                                    <span>Maks. Potongan</span>
+                                    <strong>Rp 25RB</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gz-slide-visual" aria-hidden="true">
+                            <span class="gz-slide-visual-big">50%</span>
+                            <span class="gz-slide-visual-sub">Flash Deal</span>
+                        </div>
+                    </div>
+                    <div class="gz-slide-foot">
+                        <span>Validasi otomatis saat checkout • Syarat & ketentuan berlaku</span>
+                        <a href="#daftar-voucher" class="gz-slide-cta">Ambil Kode →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2: Top Up QRIS & E-Wallet -->
+            <div class="gz-promo-slide" data-slide-index="1">
+                <img class="gz-slide-custom-img" src="{{ url_for('static', filename='img/promo-2.jpg') }}"
+                    alt="Promo Top Up QRIS dan E-Wallet" onerror="this.remove();">
+                <div class="gz-slide-art gz-theme-emerald">
+                    <div class="gz-slide-top">
+                        <span class="gz-slide-brand-tag">QRIS • DANA • GoPay • OVO</span>
+                        <span class="gz-slide-period">Member Baru</span>
+                    </div>
+                    <div class="gz-slide-body">
+                        <div class="gz-slide-copy">
+                            <h2 class="gz-slide-title">Top Up Instan Pakai QRIS & E-Wallet</h2>
+                            <div class="gz-slide-metrics">
+                                <div class="gz-metric-box">
+                                    <span>Diskon Member</span>
+                                    <strong>10%</strong>
+                                </div>
+                                <div class="gz-metric-box is-light">
+                                    <span>Min. Belanja</span>
+                                    <strong>Rp 20RB</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gz-slide-visual" aria-hidden="true">
+                            <span class="gz-slide-visual-big">10%</span>
+                            <span class="gz-slide-visual-sub">QRIS Ready</span>
+                        </div>
+                    </div>
+                    <div class="gz-slide-foot">
+                        <span>Pembayaran cepat tanpa ribet • Otomatis terverifikasi</span>
+                        <a href="{{ url_for('games.catalog') }}" class="gz-slide-cta">Top Up Sekarang →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3: Potongan Langsung Rp 5.000 -->
+            <div class="gz-promo-slide" data-slide-index="2">
+                <img class="gz-slide-custom-img" src="{{ url_for('static', filename='img/promo-3.jpg') }}"
+                    alt="Potongan Langsung Rp 5.000" onerror="this.remove();">
+                <div class="gz-slide-art gz-theme-royal">
+                    <div class="gz-slide-top">
+                        <span class="gz-slide-brand-tag">Bonus Hemat Harian</span>
+                        <span class="gz-slide-period">Semua Game</span>
+                    </div>
+                    <div class="gz-slide-body">
+                        <div class="gz-slide-copy">
+                            <h2 class="gz-slide-title">Potongan Langsung Diamond, UC & VP</h2>
+                            <div class="gz-slide-metrics">
+                                <div class="gz-metric-box">
+                                    <span>Potongan Langsung</span>
+                                    <strong>Rp 5.000</strong>
+                                </div>
+                                <div class="gz-metric-box is-light">
+                                    <span>Min. Transaksi</span>
+                                    <strong>Rp 40RB</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gz-slide-visual" aria-hidden="true">
+                            <span class="gz-slide-visual-big">5RB</span>
+                            <span class="gz-slide-visual-sub">Cashback</span>
+                        </div>
+                    </div>
+                    <div class="gz-slide-foot">
+                        <span>Berlaku untuk Free Fire, Mobile Legends, PUBG & Valorant</span>
+                        <a href="#daftar-voucher" class="gz-slide-cta">Salin Voucher →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4: Cek Nickname Live -->
+            <div class="gz-promo-slide" data-slide-index="3">
+                <img class="gz-slide-custom-img" src="{{ url_for('static', filename='img/promo-4.jpg') }}"
+                    alt="Cek Nickname Otomatis Live" onerror="this.remove();">
+                <div class="gz-slide-art gz-theme-obsidian">
+                    <div class="gz-slide-top">
+                        <span class="gz-slide-brand-tag">Verifikasi Akun Live</span>
+                        <span class="gz-slide-period">Anti Salah ID</span>
+                    </div>
+                    <div class="gz-slide-body">
+                        <div class="gz-slide-copy">
+                            <h2 class="gz-slide-title">Cek Nickname Live Sebelum Membayar</h2>
+                            <div class="gz-slide-metrics">
+                                <div class="gz-metric-box">
+                                    <span>Akurasi Akun</span>
+                                    <strong>100%</strong>
+                                </div>
+                                <div class="gz-metric-box is-light">
+                                    <span>Layanan</span>
+                                    <strong>24/7</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="gz-slide-visual" aria-hidden="true">
+                            <span class="gz-slide-visual-big" style="color: #4ade80;">✓</span>
+                            <span class="gz-slide-visual-sub">Live Check</span>
+                        </div>
+                    </div>
+                    <div class="gz-slide-foot">
+                        <span>Pastikan nickname tujuan sesuai sebelum menyelesaikan pembayaran</span>
+                        <a href="{{ url_for('games.catalog') }}" class="gz-slide-cta">Pilih Game →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="button" class="gz-carousel-arrow gz-carousel-next" id="promoNextBtn"
+            aria-label="Banner berikutnya">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Dots Indikator -->
+    <div class="gz-carousel-dots" id="promoCarouselDots" role="tablist" aria-label="Pilih slide promo"></div>
+</section>
+
+<!-- Daftar Voucher -->
+<div class="container page-container" id="daftar-voucher">
+    <div class="page-header-row" style="margin-top: 6px;">
+        <div>
+            <h1 class="section-title">Daftar Voucher Tersedia</h1>
+            <p class="section-subtitle">Salin kode voucher dan masukkan pada halaman Detail Top Up atau Checkout.</p>
+        </div>
+        <a href="{{ url_for('games.catalog') }}" class="btn btn-primary btn-sm">Pakai Voucher Sekarang →</a>
+    </div>
+
+    {% if vouchers %}
+    <div class="voucher-grid">
+        {% for v in vouchers %}
+        {% set st = v.status_label %}
+        <article class="card voucher-card {% if st != 'Aktif' %}voucher-inactive{% endif %}">
+            <div class="voucher-card-top">
+                <span
+                    class="badge {% if st == 'Aktif' %}badge-success{% elif st == 'Belum Mulai' %}badge-info{% else %}badge-secondary{% endif %}">
+                    {{ st }}
+                </span>
+                <span class="voucher-expiry">
+                    {{ v.start_date|date_id(false) }} — {{ v.end_date|date_id(false) }}
+                </span>
+            </div>
+
+            <div class="voucher-discount-hero">
+                {% if v.discount_type == 'percent' %}
+                Diskon {{ v.discount_value }}%
+                {% else %}
+                Potongan {{ v.discount_value|rupiah }}
+                {% endif %}
+            </div>
+
+            <h3 class="voucher-title">{{ v.title }}</h3>
+            <p class="voucher-desc">{{ v.description or 'Berlaku untuk pembelian produk top-up sesuai ketentuan.' }}</p>
+
+            <div class="voucher-meta-list">
+                <span>Minimal Pembelian: <strong>{{ v.min_purchase|rupiah }}</strong></span>
+                {% if v.max_discount %}
+                <span>Maksimal Diskon: <strong>{{ v.max_discount|rupiah }}</strong></span>
+                {% endif %}
+                {% if v.usage_limit %}
+                <span>Kuota Terpakai: <strong>{{ v.used_count }} / {{ v.usage_limit }}</strong></span>
+                {% endif %}
+            </div>
+
+            <div class="voucher-code-bar">
+                <code>{{ v.code }}</code>
+                <button type="button" class="btn btn-primary btn-sm" data-copy="{{ v.code }}" {% if st !='Aktif'
+                    %}disabled{% endif %}>
+                    Salin
+                </button>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state-box">
+        <h3>Belum Ada Voucher Promo</h3>
+        <p>Admin belum menambahkan kode voucher promo saat ini.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const viewport = document.getElementById("promoCarouselViewport");
+        const track = document.getElementById("promoCarouselTrack");
+        const prevBtn = document.getElementById("promoPrevBtn");
+        const nextBtn = document.getElementById("promoNextBtn");
+        const dotsWrap = document.getElementById("promoCarouselDots");
+
+        if (!viewport || !track) return;
+
+        const origSlides = Array.from(track.children);
+        const total = origSlides.length;
+        if (total === 0) return;
+
+        // Clone 2 slide di awal & 2 slide di akhir untuk infinite loop mulus
+        const cloneCount = Math.min(2, total);
+        for (let i = total - cloneCount; i < total; i++) {
+            const clone = origSlides[i].cloneNode(true);
+            clone.setAttribute("aria-hidden", "true");
+            track.insertBefore(clone, track.firstChild);
+        }
+        for (let i = 0; i < cloneCount; i++) {
+            const clone = origSlides[i].cloneNode(true);
+            clone.setAttribute("aria-hidden", "true");
+            track.appendChild(clone);
+        }
+
+        const allSlides = Array.from(track.children);
+        let currentIndex = cloneCount;
+        let isDragging = false;
+        let startX = 0;
+        let dragDelta = 0;
+        let baseOffset = 0;
+        let autoTimer = null;
+
+        // Buat indikator dots
+        const dots = [];
+        for (let i = 0; i < total; i++) {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "gz-carousel-dot";
+            dot.setAttribute("aria-label", "Ke banner promo " + (i + 1));
+            dot.addEventListener("click", function () {
+                goTo(cloneCount + i, true);
+                restartAuto();
+            });
+            dotsWrap.appendChild(dot);
+            dots.push(dot);
+        }
+
+        // Pakai offsetLeft & offsetWidth (koordinat layout pre-transform) agar selalu 100% center
+        function computeOffset(index) {
+            const slide = allSlides[index];
+            if (!slide) return 0;
+            const slideCenter = slide.offsetLeft + (slide.offsetWidth / 2);
+            return (viewport.clientWidth / 2) - slideCenter;
+        }
+
+        function updateActiveClasses() {
+            const realIndex = ((currentIndex - cloneCount) % total + total) % total;
+            allSlides.forEach(function (slide, idx) {
+                slide.classList.toggle("is-active", idx === currentIndex);
+            });
+            dots.forEach(function (dot, idx) {
+                dot.classList.toggle("is-active", idx === realIndex);
+            });
+        }
+
+        function goTo(index, animate) {
+            currentIndex = index;
+            if (!animate) {
+                track.classList.add("no-transition");
+            } else {
+                track.classList.remove("no-transition");
+            }
+            baseOffset = computeOffset(currentIndex);
+            track.style.transform = "translate3d(" + baseOffset + "px, 0, 0)";
+            updateActiveClasses();
+
+            if (!animate) {
+                void track.offsetWidth;
+                track.classList.remove("no-transition");
+            }
+        }
+
+        // Aman meskipun tombol panah diklik cepat berulang kali
+        function step(delta) {
+            if (currentIndex < cloneCount) {
+                goTo(currentIndex + total, false);
+            } else if (currentIndex >= cloneCount + total) {
+                goTo(currentIndex - total, false);
+            }
+            goTo(currentIndex + delta, true);
+        }
+
+        track.addEventListener("transitionend", function (e) {
+            if (e.propertyName !== "transform") return;
+            if (currentIndex < cloneCount) {
+                goTo(currentIndex + total, false);
+            } else if (currentIndex >= cloneCount + total) {
+                goTo(currentIndex - total, false);
+            }
+        });
+
+        // Klik slide kiri/kanan yang mengintip untuk langsung menggeser ke sana
+        allSlides.forEach(function (slide, idx) {
+            slide.addEventListener("click", function (e) {
+                if (Math.abs(dragDelta) > 10) {
+                    e.preventDefault();
+                    return;
+                }
+                if (idx !== currentIndex) {
+                    e.preventDefault();
+                    goTo(idx, true);
+                    restartAuto();
+                }
+            });
+        });
+
+        if (prevBtn) {
+            prevBtn.addEventListener("click", function () {
+                step(-1);
+                restartAuto();
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener("click", function () {
+                step(1);
+                restartAuto();
+            });
+        }
+
+        // Drag Mouse & Swipe HP
+        function onDragStart(clientX, target) {
+            if (target.closest("button, a")) return;
+            isDragging = true;
+            startX = clientX;
+            dragDelta = 0;
+            baseOffset = computeOffset(currentIndex);
+            viewport.classList.add("is-dragging");
+            track.classList.add("no-transition");
+            stopAuto();
+        }
+
+        function onDragMove(clientX) {
+            if (!isDragging) return;
+            dragDelta = clientX - startX;
+            track.style.transform = "translate3d(" + (baseOffset + dragDelta) + "px, 0, 0)";
+        }
+
+        function onDragEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            viewport.classList.remove("is-dragging");
+            track.classList.remove("no-transition");
+
+            if (dragDelta < -55) {
+                step(1);
+            } else if (dragDelta > 55) {
+                step(-1);
+            } else {
+                goTo(currentIndex, true);
+            }
+            setTimeout(function () { dragDelta = 0; }, 50);
+            restartAuto();
+        }
+
+        viewport.addEventListener("mousedown", function (e) { onDragStart(e.clientX, e.target); });
+        window.addEventListener("mousemove", function (e) { onDragMove(e.clientX); });
+        window.addEventListener("mouseup", onDragEnd);
+
+        viewport.addEventListener("touchstart", function (e) {
+            if (e.touches.length === 1) onDragStart(e.touches[0].clientX, e.target);
+        }, { passive: true });
+        viewport.addEventListener("touchmove", function (e) {
+            if (e.touches.length === 1) onDragMove(e.touches[0].clientX);
+        }, { passive: true });
+        viewport.addEventListener("touchend", onDragEnd);
+
+        function startAuto() {
+            stopAuto();
+            autoTimer = setInterval(function () {
+                step(1);
+            }, 5000);
+        }
+
+        function stopAuto() {
+            if (autoTimer) {
+                clearInterval(autoTimer);
+                autoTimer = null;
+            }
+        }
+
+        function restartAuto() {
+            startAuto();
+        }
+
+        viewport.addEventListener("mouseenter", stopAuto);
+        viewport.addEventListener("mouseleave", startAuto);
+
+        window.addEventListener("resize", function () {
+            goTo(currentIndex, false);
+        });
+        window.addEventListener("load", function () {
+            goTo(currentIndex, false);
+        });
+
+        goTo(cloneCount, false);
+        requestAnimationFrame(function () {
+            goTo(cloneCount, false);
+        });
+        startAuto();
+    })();
+</script>
+{% endblock %}

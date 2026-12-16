@@ -1,0 +1,174 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Kelola Voucher{% endblock %}
+{% block page_title %}Manajemen Promo & Voucher{% endblock %}
+{% block page_subtitle %}Buat kode diskon persentase atau nominal, atur syarat minimal belanja dan masa berlaku{%
+endblock %}
+
+{% block admin_content %}
+<div class="admin-voucher-layout">
+    <!-- Form Tambah / Edit Voucher -->
+    <div class="card">
+        <div class="card-header-between">
+            <h2 id="voucherFormHeading">Tambah Voucher Baru</h2>
+            <button type="button" class="btn btn-outline btn-xs" id="resetVoucherFormBtn" style="display:none;">Mode
+                Tambah</button>
+        </div>
+
+        <form action="{{ url_for('admin.voucher_save') }}" method="POST" id="voucherAdminForm" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="voucher_id" id="v_id" value="">
+
+            <div class="form-group">
+                <label for="v_code">Kode Voucher <span class="required">*</span></label>
+                <input type="text" id="v_code" name="code" class="form-control" placeholder="GAMEZONE50"
+                    style="text-transform: uppercase;" required>
+            </div>
+
+            <div class="form-group">
+                <label for="v_title">Judul Promo <span class="required">*</span></label>
+                <input type="text" id="v_title" name="title" class="form-control" placeholder="Diskon Akhir Pekan 15%"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="v_desc">Deskripsi Singkat</label>
+                <textarea id="v_desc" name="description" rows="2" class="form-control"
+                    placeholder="Ketentuan penggunaan voucher..."></textarea>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="v_type">Tipe Diskon</label>
+                    <select id="v_type" name="discount_type" class="form-control">
+                        <option value="percent">Persentase (%)</option>
+                        <option value="fixed">Nominal Tetap (Rp)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="v_value">Nilai Diskon <span class="required">*</span></label>
+                    <input type="number" id="v_value" name="discount_value" class="form-control" min="1"
+                        placeholder="10 atau 5000" required>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="v_min">Minimal Pembelian (Rp)</label>
+                    <input type="number" id="v_min" name="min_purchase" class="form-control" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="v_max">Maksimal Diskon (Rp, Opsional)</label>
+                    <input type="number" id="v_max" name="max_discount" class="form-control" min="0"
+                        placeholder="25000">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="v_start">Tanggal Mulai</label>
+                    <input type="date" id="v_start" name="start_date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="v_end">Tanggal Kedaluwarsa</label>
+                    <input type="date" id="v_end" name="end_date" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="v_limit">Batas Kuota Pemakaian (Kosongkan jika tanpa batas)</label>
+                <input type="number" id="v_limit" name="usage_limit" class="form-control" min="1" placeholder="100">
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="v_active" name="is_active" checked>
+                    <span>Voucher Aktif</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="voucherSubmitBtn">Simpan Voucher</button>
+        </form>
+    </div>
+
+    <!-- Daftar Voucher -->
+    <div class="card">
+        <h2>Daftar Voucher Tersimpan</h2>
+        {% if vouchers %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kode & Judul</th>
+                        <th>Diskon</th>
+                        <th>Masa Berlaku</th>
+                        <th>Terpakai</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vouchers %}
+                    <tr>
+                        <td>
+                            <strong><code>{{ v.code }}</code></strong>
+                            <div class="text-muted-sm">{{ v.title }}</div>
+                        </td>
+                        <td>
+                            <strong>
+                                {% if v.discount_type == 'percent' %}
+                                {{ v.discount_value }}%
+                                {% else %}
+                                {{ v.discount_value|rupiah }}
+                                {% endif %}
+                            </strong>
+                            <div class="text-muted-sm">Min. {{ v.min_purchase|rupiah }}</div>
+                        </td>
+                        <td>
+                            {{ v.start_date.strftime('%d/%m/%Y') }} — {{ v.end_date.strftime('%d/%m/%Y') }}
+                        </td>
+                        <td>
+                            {{ v.used_count }}{% if v.usage_limit %} / {{ v.usage_limit }}{% endif %}
+                        </td>
+                        <td>
+                            {% set st = v.status_label %}
+                            <span
+                                class="badge {% if st == 'Aktif' %}badge-success{% elif st == 'Belum Mulai' %}badge-info{% else %}badge-secondary{% endif %}">
+                                {{ st }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <button type="button" class="btn btn-outline btn-xs js-edit-voucher"
+                                    data-id="{{ v.id }}" data-code="{{ v.code }}" data-title="{{ v.title }}"
+                                    data-desc="{{ v.description or '' }}" data-type="{{ v.discount_type }}"
+                                    data-value="{{ v.discount_value }}" data-min="{{ v.min_purchase }}"
+                                    data-max="{{ v.max_discount or '' }}" data-limit="{{ v.usage_limit or '' }}"
+                                    data-start="{{ v.start_date.strftime('%Y-%m-%d') }}"
+                                    data-end="{{ v.end_date.strftime('%Y-%m-%d') }}"
+                                    data-active="{{ '1' if v.is_active else '0' }}">
+                                    Edit
+                                </button>
+                                <form action="{{ url_for('admin.voucher_toggle', voucher_id=v.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline btn-xs">
+                                        {{ 'Off' if v.is_active else 'On' }}
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('admin.voucher_delete', voucher_id=v.id) }}" method="POST"
+                                    data-confirm="Hapus voucher '{{ v.code }}'?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger-soft btn-xs">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">Belum ada voucher tersimpan.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

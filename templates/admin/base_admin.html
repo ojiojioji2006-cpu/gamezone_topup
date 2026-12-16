@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Admin Panel{% endblock %} — {{ site_settings.site_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="admin-body">
+    <div class="admin-layout" id="adminLayout">
+        <!-- Overlay Gelap Mobile saat Sidebar Dibuka -->
+        <div class="admin-sidebar-backdrop" id="gzAdminBackdrop" aria-hidden="true"></div>
+
+        <!-- Sidebar Admin -->
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Menu Admin">
+            <!-- Profil Admin Atas -->
+            <div class="admin-brand">
+                <a href="{{ url_for('admin.dashboard') }}" class="brand-link">
+                    <span class="brand-icon">
+                        {% if current_user and current_user.initials %}{{ current_user.initials }}{% else %}AD{% endif %}
+                    </span>
+                    <div class="brand-meta">
+                        <strong>{% if current_user %}{{ current_user.full_name }}{% else %}Administrator{% endif %}</strong>
+                        <small>{{ site_settings.site_name }}</small>
+                    </div>
+                </a>
+                <button type="button" class="sidebar-close-btn" id="gzAdminCloseBtn" aria-label="Tutup Menu">×</button>
+            </div>
+
+            <!-- Quick Search Sidebar -->
+            <div class="admin-sidebar-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20L16.5 16.5" stroke-linecap="round" />
+                </svg>
+                <input type="text" id="adminSidebarSearch" placeholder="Cari menu..." autocomplete="off" aria-label="Cari menu admin">
+                <kbd>/</kbd>
+            </div>
+
+            <!-- Navigasi Utama -->
+            <nav class="admin-nav" id="adminNavList" aria-label="Navigasi Admin">
+                <span class="admin-nav-group-label">Dashboards</span>
+                <a href="{{ url_for('admin.dashboard') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                    <span>Overview</span>
+                </a>
+                <a href="{{ url_for('admin.transactions_list') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.transactions_list' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                        <path d="M3 6h18" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                    <span>Kelola Pesanan</span>
+                </a>
+
+                <span class="admin-nav-group-label">Katalog & Promo</span>
+                <a href="{{ url_for('admin.games_list') }}"
+                    class="admin-nav-link {% if request.endpoint in ['admin.games_list', 'admin.game_add', 'admin.game_edit'] %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="6" width="20" height="12" rx="5" />
+                        <path d="M6 12h4M8 10v4" />
+                        <circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none" />
+                        <circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span>Kelola Game</span>
+                </a>
+                <a href="{{ url_for('admin.products_list') }}"
+                    class="admin-nav-link {% if request.endpoint in ['admin.products_list', 'admin.product_add', 'admin.product_edit'] %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m7.5 4.27 9 5.15" />
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                        <path d="m3.3 7 8.7 5 8.7-5" />
+                        <path d="M12 22V12" />
+                    </svg>
+                    <span>Kelola Produk</span>
+                </a>
+                <a href="{{ url_for('admin.vouchers_list') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.vouchers_list' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                        <path d="M13 5v2M13 17v2M13 11v2" />
+                    </svg>
+                    <span>Voucher & Promo</span>
+                </a>
+
+                <span class="admin-nav-group-label">Pelanggan</span>
+                <a href="{{ url_for('admin.users_list') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.users_list' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>Kelola Pengguna</span>
+                </a>
+
+                <span class="admin-nav-group-label">Settings</span>
+                <a href="{{ url_for('admin.integrations') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.integrations' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22v-5" />
+                        <path d="M9 8V2" />
+                        <path d="M15 8V2" />
+                        <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                    </svg>
+                    <span>Integrasi & API</span>
+                </a>
+                <a href="{{ url_for('admin.settings') }}"
+                    class="admin-nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+                    <svg class="admin-nav-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                    </svg>
+                    <span>Pengaturan & CS</span>
+                </a>
+            </nav>
+
+            <div class="admin-sidebar-footer">
+                <a href="{{ url_for('main.index') }}" class="btn btn-outline btn-sm btn-block" target="_blank">
+                    Lihat Website →
+                </a>
+                <form action="{{ url_for('auth.logout') }}" method="POST" style="margin-top: 8px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-soft btn-sm btn-block">Keluar</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Konten Utama Admin -->
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <button type="button" class="admin-menu-btn" id="gzAdminMenuBtn" aria-label="Buka Menu"
+                        aria-expanded="false">
+                        ☰
+                    </button>
+                    <div class="admin-crumb-bar">
+                        <a href="{{ url_for('admin.dashboard') }}" class="admin-crumb-root">Dashboards</a>
+                        <span class="admin-crumb-sep">/</span>
+                        <span class="admin-crumb-current">{% block page_title %}Overview{% endblock %}</span>
+                    </div>
+                </div>
+                <div class="admin-topbar-actions">
+                    <a href="{{ url_for('admin.transactions_list', status='Menunggu Konfirmasi') }}"
+                        class="btn btn-outline btn-sm">
+                        Verifikasi Pembayaran
+                    </a>
+                    <a href="{{ url_for('admin.game_add') }}" class="btn btn-primary btn-sm">
+                        + Tambah Game
+                    </a>
+                </div>
+            </header>
+
+            <!-- Toast Flash Messages -->
+            <div class="toast-container" id="toastContainer">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                {% for category, message in messages %}
+                <div class="toast toast-{{ category }}" role="alert">
+                    <div class="toast-content">{{ message }}</div>
+                    <button type="button" class="toast-close" aria-label="Tutup"
+                        onclick="this.closest('.toast').remove()">×</button>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% endwith %}
+            </div>
+
+            <main class="admin-content">
+                <div class="admin-page-head">
+                    <p class="admin-page-subtitle">{% block page_subtitle %}{% endblock %}</p>
+                </div>
+                {% block admin_content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Global -->
+    <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">Konfirmasi Tindakan</h3>
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmModalMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline btn-sm" data-modal-close>Batal</button>
+                <button type="button" class="btn btn-primary btn-sm" id="confirmModalAccept">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        (function () {
+            const sidebar = document.getElementById("adminSidebar");
+            const menuBtn = document.getElementById("gzAdminMenuBtn");
+            const closeBtn = document.getElementById("gzAdminCloseBtn");
+            const backdrop = document.getElementById("gzAdminBackdrop");
+            const searchInput = document.getElementById("adminSidebarSearch");
+
+            if (sidebar && menuBtn) {
+                function openSidebar() {
+                    sidebar.classList.add("open");
+                    if (backdrop) backdrop.classList.add("open");
+                    document.body.classList.add("admin-sidebar-open");
+                    menuBtn.setAttribute("aria-expanded", "true");
+                }
+
+                function closeSidebar() {
+                    sidebar.classList.remove("open");
+                    if (backdrop) backdrop.classList.remove("open");
+                    document.body.classList.remove("admin-sidebar-open");
+                    menuBtn.setAttribute("aria-expanded", "false");
+                }
+
+                menuBtn.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    sidebar.classList.contains("open") ? closeSidebar() : openSidebar();
+                });
+
+                if (closeBtn) closeBtn.addEventListener("click", function (e) { e.preventDefault(); closeSidebar(); });
+                if (backdrop) backdrop.addEventListener("click", closeSidebar);
+                document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSidebar(); });
+
+                sidebar.querySelectorAll(".admin-nav-link").forEach(function (link) {
+                    link.addEventListener("click", function () {
+                        if (window.innerWidth <= 1024) closeSidebar();
+                    });
+                });
+            }
+
+            // Filter cepat menu sidebar + shortcut tombol '/'
+            if (searchInput) {
+                const links = Array.from(document.querySelectorAll("#adminNavList .admin-nav-link"));
+                searchInput.addEventListener("input", function () {
+                    const q = searchInput.value.trim().toLowerCase();
+                    links.forEach(function (link) {
+                        const match = link.textContent.toLowerCase().includes(q);
+                        link.style.display = match ? "" : "none";
+                    });
+                });
+                document.addEventListener("keydown", function (e) {
+                    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+                        e.preventDefault();
+                        searchInput.focus();
+                    }
+                });
+            }
+        })();
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+
+</html>

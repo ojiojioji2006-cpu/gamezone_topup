@@ -1,0 +1,193 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Kelola Produk{% endblock %}
+{% block page_title %}Manajemen Produk Top Up{% endblock %}
+{% block page_subtitle %}Atur paket nominal, harga, urutan tampilan, dan sinkronisasi SKU Digiflazz{% endblock %}
+
+{% block admin_content %}
+<div class="card toolbar-card">
+    <div class="toolbar-flex">
+        <form action="{{ url_for('admin.products_list') }}" method="GET" class="inline-search-form">
+            <select name="game_id" class="form-control form-control-sm" onchange="this.form.submit()"
+                aria-label="Filter game">
+                <option value="">Semua Game</option>
+                {% for g in games %}
+                <option value="{{ g.id }}" {% if selected_game_id==g.id %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="Cari produk..."
+                value="{{ q }}">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            {% if selected_game_id or q %}
+            <a href="{{ url_for('admin.products_list') }}" class="btn btn-outline btn-sm">Reset</a>
+            {% endif %}
+        </form>
+        <a href="{{ url_for('admin.product_add') }}" class="btn btn-primary btn-sm">+ Tambah Produk</a>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 1rem;">
+    <form action="{{ url_for('admin.products_sync_prices') }}" method="POST"
+        data-confirm="Tarik daftar produk & harga terbaru dari API Digiflazz sekarang?"
+        style="display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: center; justify-content: space-between;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+            <strong>Sync Digiflazz:</strong>
+
+            <select name="game_id" class="form-control form-control-sm" style="width: auto;"
+                aria-label="Target game sync">
+                <option value="">Semua Game Terdaftar</option>
+                {% for g in games %}
+                <option value="{{ g.id }}" {% if selected_game_id==g.id %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+            </select>
+
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem;">
+                Margin (%)
+                <input type="number" name="margin_percent" step="0.5" min="0" max="100" value="5"
+                    class="form-control form-control-sm" style="width: 72px;">
+            </label>
+
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem;">
+                + Flat (Rp)
+                <input type="number" name="margin_flat" step="100" min="0" value="0"
+                    class="form-control form-control-sm" style="width: 92px;">
+            </label>
+
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem;">
+                Bulatkan
+                <select name="rounding" class="form-control form-control-sm" style="width: auto;">
+                    <option value="100">Rp 100</option>
+                    <option value="500" selected>Rp 500</option>
+                    <option value="1000">Rp 1.000</option>
+                </select>
+            </label>
+
+            <label
+                style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; cursor: pointer;">
+                <input type="checkbox" name="update_selling_price" checked>
+                Update Harga Jual
+            </label>
+
+            <label
+                style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; cursor: pointer;">
+                <input type="checkbox" name="auto_import" checked>
+                Import SKU Baru
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm">Sync Sekarang</button>
+    </form>
+</div>
+<div class="card" style="margin-bottom: 1rem;">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; align-items: center; justify-content: space-between;">
+        <form action="{{ url_for('admin.products_import_excel') }}" method="POST" enctype="multipart/form-data"
+            style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <strong>Import Excel / CSV:</strong>
+            <input type="file" name="excel_file" accept=".xlsx,.csv" required class="form-control form-control-sm"
+                style="width: auto;">
+            <button type="submit" class="btn btn-primary btn-sm">Upload & Import</button>
+        </form>
+        <a href="{{ url_for('admin.products_import_template') }}" class="btn btn-outline btn-sm">
+            Download Template (.xlsx)
+        </a>
+    </div>
+</div>
+
+
+<div class="card">
+    {% if products %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Game</th>
+                    <th>Nama Produk</th>
+                    <th>Nominal</th>
+                    <th>Harga Jual</th>
+                    <th>SKU</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prod in products %}
+                <tr>
+                    <td><strong>{{ prod.game.name }}</strong></td>
+                    <td>
+                        <strong>{{ prod.name }}</strong>
+                        {% if prod.badge %}
+                        <span class="badge badge-info">{{ prod.badge }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ prod.nominal }} {{ prod.unit }}</td>
+                    <td>
+                        <strong>{{ prod.price|rupiah }}</strong>
+                        {% if prod.cost_price %}
+                        <div style="font-size: 0.78rem; opacity: 0.72;">Modal: {{ prod.cost_price|rupiah }}</div>
+                        {% endif %}
+                        {% if prod.original_price %}
+                        <div class="price-strike">{{ prod.original_price|rupiah }}</div>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ prod.sku_code or '-' }}</code></td>
+                    <td>
+                        {% if prod.is_active %}
+                        <span class="badge badge-success">Aktif</span>
+                        {% else %}
+                        <span class="badge badge-secondary">Nonaktif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="table-actions">
+                            <a href="{{ url_for('admin.product_edit', product_id=prod.id) }}"
+                                class="btn btn-outline btn-xs">Edit</a>
+                            <form action="{{ url_for('admin.product_toggle', product_id=prod.id) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline btn-xs">
+                                    {{ 'Nonaktifkan' if prod.is_active else 'Aktifkan' }}
+                                </button>
+                            </form>
+                            <form action="{{ url_for('admin.product_delete', product_id=prod.id) }}" method="POST"
+                                data-confirm="Hapus produk '{{ prod.name }}'?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-danger-soft btn-xs">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Navigasi halaman">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.products_list', page=pagination.prev_num, game_id=selected_game_id, q=q) }}"
+            class="page-btn">«</a>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+        {% if p %}
+        <a href="{{ url_for('admin.products_list', page=p, game_id=selected_game_id, q=q) }}"
+            class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+        {% else %}
+        <span class="page-dots">...</span>
+        {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin.products_list', page=pagination.next_num, game_id=selected_game_id, q=q) }}"
+            class="page-btn">»</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state-box">
+        <h3>Belum Ada Produk Ditemukan</h3>
+        <p>Tambahkan nominal produk top-up atau klik Sync Sekarang untuk impor otomatis dari Digiflazz.</p>
+        <a href="{{ url_for('admin.product_add') }}" class="btn btn-primary">+ Tambah Produk</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

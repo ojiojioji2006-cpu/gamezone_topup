@@ -1,0 +1,148 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Kelola Pengguna{% endblock %}
+{% block page_title %}Manajemen Pengguna{% endblock %}
+{% block page_subtitle %}Cari akun pelanggan, ubah data, atur role akses, atau nonaktifkan akun{% endblock %}
+
+{% block admin_content %}
+<div class="card toolbar-card">
+    <form action="{{ url_for('admin.users_list') }}" method="GET" class="inline-search-form">
+        <input type="text" name="q" class="form-control form-control-sm"
+            placeholder="Cari nama, username, atau email..." value="{{ q }}">
+        <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+        {% if q %}
+        <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline btn-sm">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    {% if users %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Pengguna</th>
+                    <th>Email & WhatsApp</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Bergabung</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div class="user-cell">
+                            <span class="user-avatar-sm">{{ u.initials }}</span>
+                            <div>
+                                <strong>{{ u.full_name }}</strong>
+                                <div class="text-muted-sm">@{{ u.username }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {{ u.email }}
+                        <div class="text-muted-sm">{{ u.whatsapp or '-' }}</div>
+                    </td>
+                    <td>
+                        {% if u.is_admin %}
+                        <span class="badge badge-purple">Admin</span>
+                        {% else %}
+                        <span class="badge badge-info">User</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge badge-success">Aktif</span>
+                        {% else %}
+                        <span class="badge badge-danger">Nonaktif</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.created_at|date_id(false) }}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-outline btn-xs js-open-user-modal"
+                                data-action="{{ url_for('admin.user_update', user_id=u.id) }}"
+                                data-fullname="{{ u.full_name }}" data-username="{{ u.username }}"
+                                data-whatsapp="{{ u.whatsapp or '' }}" data-role="{{ u.role }}">
+                                Edit
+                            </button>
+                            {% if current_user and u.id != current_user.id %}
+                            <form action="{{ url_for('admin.user_toggle', user_id=u.id) }}" method="POST"
+                                data-confirm="{{ 'Nonaktifkan' if u.is_active else 'Aktifkan' }} akun '@{{ u.username }}'?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit"
+                                    class="btn {{ 'btn-danger-soft' if u.is_active else 'btn-outline' }} btn-xs">
+                                    {{ 'Nonaktifkan' if u.is_active else 'Aktifkan' }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Navigasi halaman">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.users_list', page=pagination.prev_num, q=q) }}" class="page-btn">«</a>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+        {% if p %}
+        <a href="{{ url_for('admin.users_list', page=p, q=q) }}"
+            class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+        {% else %}
+        <span class="page-dots">...</span>
+        {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin.users_list', page=pagination.next_num, q=q) }}" class="page-btn">»</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state-box">
+        <h3>Pengguna Tidak Ditemukan</h3>
+        <p>Belum ada akun pengguna yang sesuai dengan kata kunci pencarian.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Edit Pengguna -->
+<div class="modal-backdrop" id="userEditModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-header">
+            <h3>Edit Pengguna: <span id="userModalUsername">-</span></h3>
+            <button type="button" class="modal-close" data-modal-close>×</button>
+        </div>
+        <form id="userEditForm" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="userModalFullName">Nama Lengkap</label>
+                    <input type="text" id="userModalFullName" name="full_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="userModalWhatsapp">Nomor WhatsApp</label>
+                    <input type="text" id="userModalWhatsapp" name="whatsapp" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="userModalRole">Role Pengguna</label>
+                    <select id="userModalRole" name="role" class="form-control" required>
+                        <option value="user">User (Pelanggan Biasa)</option>
+                        <option value="admin">Admin (Akses Penuh Dashboard)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

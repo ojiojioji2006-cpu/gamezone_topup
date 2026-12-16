@@ -1,0 +1,543 @@
+/* ==========================================================================
+   GAMEZONE TOPUP — Responsive & Mobile Layout Fixes (Android / iOS / Tablet)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+img,
+svg,
+canvas,
+video {
+    max-width: 100%;
+}
+
+/* Mencegah child grid/flex memaksa kontainer melebar melewati layar */
+.container,
+.page-container,
+.card,
+.promo-strip,
+.promo-strip>*,
+.admin-main,
+.admin-content,
+.admin-dashboard-grid>*,
+.admin-split-toolbar>* {
+    min-width: 0;
+}
+
+/* ==================== OVERLAY SIDEBAR ADMIN MOBILE ==================== */
+.admin-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 190;
+}
+
+.admin-sidebar-backdrop.open {
+    display: block;
+}
+
+body.admin-sidebar-open {
+    overflow: hidden;
+}
+
+/* ==================== TABLET & MOBILE BESAR (<= 1024px) ==================== */
+@media (max-width: 1024px) {
+
+    html,
+    body {
+        overflow-x: clip;
+    }
+
+    /* Sembunyikan menu desktop & search bar di navbar agar tidak mendorong layar */
+    .nav-links,
+    .nav-search,
+    .navbar-search,
+    .header-search,
+    header form:has(input[name="q"]),
+    .navbar form:has(input[name="q"]) {
+        display: none !important;
+    }
+
+    .mobile-menu-toggle {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* Semua layout 2 kolom turun jadi 1 kolom penuh */
+    .catalog-layout,
+    .games-layout,
+    .shop-layout,
+    .dashboard-layout,
+    .user-layout,
+    .member-layout,
+    .profile-layout,
+    .account-layout,
+    .topup-layout,
+    .checkout-layout,
+    .payment-layout,
+    .detail-two-col,
+    .support-layout,
+    .promo-strip,
+    div:not(.admin-layout):has(> aside) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 18px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .catalog-layout>*,
+    .games-layout>*,
+    .dashboard-layout>*,
+    .user-layout>*,
+    .account-layout>*,
+    .topup-layout>*,
+    .checkout-layout>*,
+    .payment-layout>*,
+    .detail-two-col>*,
+    .support-layout>*,
+    .promo-strip>*,
+    div:not(.admin-layout):has(> aside)>* {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .catalog-sidebar,
+    .dashboard-sidebar,
+    .user-sidebar,
+    .account-sidebar,
+    .summary-sticky,
+    .payment-side-col,
+    div:not(.admin-layout)>aside {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Promo Voucher strip: kartu voucher turun rapi 1 kolom */
+    .promo-strip-cards {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+
+    .mini-voucher-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding: 26px 20px !important;
+        gap: 20px !important;
+    }
+
+    .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 24px !important;
+    }
+}
+
+/* ==================== HP ANDROID / IOS (<= 768px) ==================== */
+@media (max-width: 768px) {
+    .container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .page-container {
+        padding-top: 16px;
+        padding-bottom: 36px;
+    }
+
+    /* Semua card & pembungkus tabel dikunci agar tidak melebihi layar HP */
+    .card {
+        padding: 16px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-wrap: break-word;
+    }
+
+    .table-responsive,
+    .table-wrap,
+    div:has(> table) {
+        display: block;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Navbar Atas: Muat rapi kiri-kanan tanpa kepotong saat login maupun guest */
+    .navbar-inner {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        padding: 10px 14px !important;
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .navbar-brand,
+    .brand-link,
+    .brand {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 7px !important;
+        min-width: 0 !important;
+        flex-shrink: 1 !important;
+        margin: 0 !important;
+    }
+
+    .navbar-brand .brand-icon,
+    .brand-link .brand-icon,
+    .brand-logo-icon,
+    .logo-icon {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 9px !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+    }
+
+    .navbar-brand span,
+    .brand-title,
+    .brand-text {
+        font-size: 13px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .nav-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex-shrink: 0 !important;
+        margin: 0 !important;
+    }
+
+    .nav-actions .btn {
+        padding: 6px 10px !important;
+        font-size: 11.5px !important;
+        white-space: nowrap;
+        flex-shrink: 0 !important;
+    }
+
+    /* Pil profil akun di kanan atas: sembunyikan teks nama di HP agar badge merah tidak kepotong */
+    .user-pill,
+    .nav-user-pill,
+    .user-chip,
+    .nav-user-chip,
+    .nav-actions>a:not(.btn) {
+        display: inline-flex !important;
+        align-items: center !important;
+        padding: 3px 6px 3px 3px !important;
+        gap: 5px !important;
+        flex-shrink: 0 !important;
+        max-width: none !important;
+    }
+
+    .user-name,
+    .nav-user-name,
+    .user-chip-name,
+    .user-pill>span:not(:first-child):not([class*="badge"]):not([class*="notif"]):not([class*="dot"]):not([class*="count"]),
+    .nav-user-pill>span:not(:first-child):not([class*="badge"]):not([class*="notif"]):not([class*="dot"]):not([class*="count"]),
+    .nav-actions>a:not(.btn)>span:not(:first-child):not([class*="badge"]):not([class*="notif"]):not([class*="dot"]):not([class*="count"]) {
+        display: none !important;
+    }
+
+    /* Header Halaman & Dashboard Pengguna */
+    .section-header,
+    .dashboard-header,
+    .user-header,
+    .user-dashboard-header,
+    .panel-header,
+    .account-header,
+    .content-header,
+    .page-header,
+    .payment-top-header,
+    .card-header-between,
+    .testimonial-form-head,
+    .testimonial-form-actions,
+    main div:has(> div > h1):has(> a.btn),
+    main div:has(> h1):has(> a.btn),
+    main div:has(> div > h2):has(> a.btn) {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Promo Strip Beranda */
+    .promo-strip {
+        padding: 20px 16px !important;
+    }
+
+    .promo-strip-info h2 {
+        font-size: 21px !important;
+        line-height: 1.3 !important;
+        word-break: break-word;
+    }
+
+    .promo-strip-info p {
+        font-size: 13.5px !important;
+        line-height: 1.55 !important;
+    }
+
+    .promo-strip-info .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Sidebar Menu Akun Pengguna & Katalog di Mobile */
+    .dashboard-sidebar a,
+    .user-sidebar a,
+    .account-sidebar a,
+    .catalog-sidebar a {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Filter Toolbar di Halaman Katalog Semua Game */
+    .catalog-toolbar,
+    .catalog-filter-bar,
+    .filter-bar,
+    .catalog-controls,
+    .filter-tabs,
+    .toolbar-flex,
+    .inline-search-form {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .catalog-toolbar form,
+    .catalog-filter-bar form,
+    .filter-bar form,
+    .inline-search-form {
+        flex-direction: column !important;
+        width: 100% !important;
+    }
+
+    .catalog-toolbar input,
+    .catalog-toolbar select,
+    .catalog-toolbar button[type="submit"],
+    .filter-bar input,
+    .filter-bar select,
+    .filter-bar button[type="submit"],
+    .inline-search-form .form-control,
+    .inline-search-form .form-control-sm,
+    .inline-search-form .btn,
+    .toolbar-flex>.btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* Grid Kartu Game & Produk: 2 Kolom Rapi */
+    .game-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+
+    .game-card {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .game-card-body {
+        padding: 12px !important;
+    }
+
+    .game-card-title {
+        font-size: 14px !important;
+        line-height: 1.3;
+    }
+
+    .product-grid,
+    .nominal-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    /* Grid Statistik, Fitur, Form & Footer: 1 Kolom Penuh */
+    .features-grid,
+    .stats-grid,
+    .user-stats-grid,
+    .dashboard-stats,
+    .payment-method-grid,
+    .meta-grid,
+    .form-grid-2,
+    .form-grid-3,
+    .voucher-grid,
+    .footer-grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+
+    /* Hero & Search Bar Beranda */
+    .hero-title {
+        font-size: 23px !important;
+        line-height: 1.28 !important;
+        letter-spacing: -0.01em !important;
+    }
+
+    .hero-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        gap: 10px !important;
+    }
+
+    .hero-actions .btn {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    .hero-search-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px !important;
+    }
+
+    .hero-search-bar .search-icon {
+        display: none !important;
+    }
+
+    .hero-search-bar .btn {
+        width: 100% !important;
+    }
+
+    /* Input Voucher & Salin Rekening */
+    .voucher-input-group {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+    }
+
+    .voucher-input-group .btn {
+        width: 100% !important;
+    }
+
+    .transfer-account-row,
+    .payment-total-copy {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+
+    .detail-kv {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 4px !important;
+    }
+
+    /* Admin Panel Mobile Topbar */
+    .admin-topbar {
+        padding: 12px 14px !important;
+        gap: 12px !important;
+    }
+
+    .admin-topbar-left {
+        width: 100%;
+        align-items: flex-start;
+    }
+
+    .admin-page-title {
+        font-size: 18px !important;
+    }
+
+    .admin-page-subtitle {
+        font-size: 12.5px !important;
+    }
+
+    .admin-topbar-actions {
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .admin-topbar-actions .btn {
+        width: 100% !important;
+        justify-content: center;
+        text-align: center;
+        padding: 9px 10px !important;
+        font-size: 12.5px !important;
+    }
+
+    .admin-content {
+        padding: 16px 14px 32px !important;
+    }
+
+    /* Toast Notifikasi tidak keluar layar HP */
+    .toast-container {
+        left: 12px !important;
+        right: 12px !important;
+        top: 12px !important;
+        max-width: calc(100vw - 24px) !important;
+    }
+
+    .toast {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+}
+
+/* ==================== LAYAR HP KECIL (<= 420px) ==================== */
+@media (max-width: 420px) {
+    .navbar-inner {
+        padding: 10px 12px !important;
+        gap: 6px !important;
+    }
+
+    .navbar-brand span,
+    .brand-title,
+    .brand-text {
+        font-size: 12px !important;
+    }
+
+    .nav-actions .btn {
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+    }
+
+    .admin-topbar-actions {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}

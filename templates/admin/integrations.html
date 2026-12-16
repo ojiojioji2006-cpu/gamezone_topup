@@ -1,0 +1,138 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Integrasi & API{% endblock %}
+{% block page_title %}Panel Integrasi API & Saldo Supplier{% endblock %}
+{% block page_subtitle %}Pantau status Payment Gateway, Supplier H2H, saldo deposit, URL webhook, dan uji notifikasi{%
+endblock %}
+
+{% block admin_content %}
+<!-- Ringkasan Status 4 Pilar -->
+<div class="admin-stats-grid">
+    <div class="card admin-stat-card accent-blue">
+        <span class="stat-label">Pilar 1: Cek Nickname</span>
+        <strong class="stat-value" style="font-size: 20px; text-transform: uppercase;">{{ status_cards.nickname.provider
+            }}</strong>
+        <span class="stat-sub">
+            {% if status_cards.nickname.ready %}
+            <span class="badge badge-success">Siap Digunakan</span>
+            {% else %}
+            <span class="badge badge-warning">Kredensial Belum Lengkap</span>
+            {% endif %}
+        </span>
+    </div>
+
+    <div class="card admin-stat-card accent-purple">
+        <span class="stat-label">Pilar 2: Payment Gateway</span>
+        <strong class="stat-value" style="font-size: 20px; text-transform: uppercase;">{{ status_cards.payment.provider
+            }}</strong>
+        <span class="stat-sub">
+            {% if status_cards.payment.provider == 'tripay' %}
+            Mode: <strong>{{ status_cards.payment.mode|upper }}</strong> •
+            {% endif %}
+            {% if status_cards.payment.ready %}
+            <span class="badge badge-success">Terkonfigurasi</span>
+            {% else %}
+            <span class="badge badge-danger">Key Belum Lengkap</span>
+            {% endif %}
+        </span>
+    </div>
+
+    <div class="card admin-stat-card accent-indigo">
+        <span class="stat-label">Pilar 3: Supplier H2H</span>
+        <strong class="stat-value" style="font-size: 20px; text-transform: uppercase;">{{ status_cards.supplier.provider
+            }}</strong>
+        <span class="stat-sub">
+            {% if status_cards.supplier.provider == 'digiflazz' %}
+            {{ 'Testing Mode' if status_cards.supplier.testing else 'Production Mode' }} •
+            {% endif %}
+            {% if status_cards.supplier.ready %}
+            <span class="badge badge-success">Terkonfigurasi</span>
+            {% else %}
+            <span class="badge badge-danger">Key Belum Lengkap</span>
+            {% endif %}
+        </span>
+    </div>
+
+    <div class="card admin-stat-card accent-amber">
+        <span class="stat-label">Saldo Deposit Supplier</span>
+        <strong class="stat-value">{{ balance_info.balance|rupiah }}</strong>
+        <span class="stat-sub">{{ balance_info.message }}</span>
+    </div>
+</div>
+
+<div class="admin-dashboard-grid">
+    <!-- URL Webhook & Panduan -->
+    <div class="card">
+        <div class="card-header-between">
+            <h2>Endpoint Webhook Server Anda</h2>
+            <span class="badge badge-info">BASE_URL: {{ base_url }}</span>
+        </div>
+        <p class="box-subtitle">
+            Daftarkan URL di bawah ini ke dashboard Payment Gateway dan Supplier Anda setelah website aktif dengan HTTPS
+            publik (atau Cloudflare Tunnel saat uji lokal).
+        </p>
+
+        <div class="stack-form">
+            <div class="form-group">
+                <label>Webhook Tripay (Callback URL — HMAC-SHA256)</label>
+                <div class="voucher-input-group">
+                    <input type="text" class="form-control" value="{{ webhooks.tripay }}" readonly>
+                    <button type="button" class="btn btn-outline btn-sm"
+                        data-copy="{{ webhooks.tripay }}">Salin</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Webhook Digiflazz (Callback URL — HMAC-SHA1)</label>
+                <div class="voucher-input-group">
+                    <input type="text" class="form-control" value="{{ webhooks.digiflazz }}" readonly>
+                    <button type="button" class="btn btn-outline btn-sm"
+                        data-copy="{{ webhooks.digiflazz }}">Salin</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-banner-soft" style="margin-top: 18px;">
+            <strong>Catatan Keamanan:</strong> Seluruh API Key, Private Key, dan Webhook Secret dikelola melalui file
+            <code>.env</code> di server dan tidak disimpan di database publik maupun source code.
+        </div>
+    </div>
+
+    <!-- Status & Tes Notifikasi WA / SMTP -->
+    <div class="card">
+        <h2>Pilar 4: Notifikasi Otomatis</h2>
+        <div class="quick-metric-list" style="margin-top: 12px;">
+            <div class="quick-metric-item">
+                <span>WhatsApp (Fonnte)</span>
+                {% if status_cards.whatsapp.ready %}
+                <span class="badge badge-success">Aktif</span>
+                {% else %}
+                <span class="badge badge-secondary">Nonaktif</span>
+                {% endif %}
+            </div>
+            <div class="quick-metric-item">
+                <span>Email Transaksional (SMTP)</span>
+                {% if status_cards.smtp.ready %}
+                <span class="badge badge-success">Aktif ({{ status_cards.smtp.host }})</span>
+                {% else %}
+                <span class="badge badge-secondary">Nonaktif</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <form action="{{ url_for('admin.test_notification') }}" method="POST" class="stack-form"
+            style="margin-top: 16px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="target_wa">Tes Kirim WhatsApp</label>
+                <input type="text" id="target_wa" name="target_wa" class="form-control" placeholder="0812xxxxxxxx">
+            </div>
+            <div class="form-group">
+                <label for="target_email">Tes Kirim Email</label>
+                <input type="email" id="target_email" name="target_email" class="form-control"
+                    placeholder="nama@email.com">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block btn-sm">Kirim Pesan Uji Coba</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

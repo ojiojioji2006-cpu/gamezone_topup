@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}404 Halaman Tidak Ditemukan{% endblock %}
+
+{% block content %}
+<div class="container error-page-wrap">
+    <div class="card error-card">
+        <div class="error-code">404</div>
+        <h1>Halaman Tidak Ditemukan</h1>
+        <p>Halaman atau data transaksi yang Anda cari tidak tersedia atau telah dipindahkan.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+            <a href="{{ url_for('games.catalog') }}" class="btn btn-outline">Lihat Semua Game</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1131 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Pengaturan & Bantuan{% endblock %}
+{% block page_title %}Pengaturan Website & Tiket CS{% endblock %}
+{% block page_subtitle %}Kelola identitas brand, hero beranda, kontak layanan, rekening pembayaran, dan tiket bantuan
+pelanggan{% endblock %}
+
+{% block admin_content %}
+{% set ns = namespace(baru=0, diproses=0, selesai=0) %}
+{% for m in support_messages %}
+{% if m.status == 'Baru' %}{% set ns.baru = ns.baru + 1 %}
+{% elif m.status == 'Diproses' %}{% set ns.diproses = ns.diproses + 1 %}
+{% elif m.status == 'Selesai' %}{% set ns.selesai = ns.selesai + 1 %}{% endif %}
+{% endfor %}
+
+<style>
+    /* ==================== SETTINGS & CS REDESIGN (OBSIDIAN x LIME) ==================== */
+    .gz-set-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .gz-set-tab-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px;
+        background: #101217;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+    }
+
+    .gz-set-tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: #9ca3af;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .gz-set-tab-btn:hover {
+        color: #f4f4f5;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .gz-set-tab-btn.active {
+        background: #b9f85b;
+        color: #0b0d10;
+        box-shadow: 0 6px 20px rgba(185, 248, 91, 0.22);
+    }
+
+    .gz-set-tab-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.1);
+        color: #e4e4e7;
+    }
+
+    .gz-set-tab-btn.active .gz-set-tab-count {
+        background: rgba(11, 13, 16, 0.18);
+        color: #0b0d10;
+    }
+
+    .gz-set-tab-count.has-new {
+        background: rgba(239, 68, 68, 0.22);
+        color: #fca5a5;
+    }
+
+    .gz-set-tab-btn.active .gz-set-tab-count.has-new {
+        background: #0b0d10;
+        color: #b9f85b;
+    }
+
+    /* Quick Jump Pills */
+    .gz-set-jump-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+
+    .gz-set-jump-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #12141a;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #a1a1aa;
+        font-size: 12px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    }
+
+    .gz-set-jump-pill:hover {
+        border-color: rgba(185, 248, 91, 0.45);
+        color: #e4e4e7;
+        background: #171a22;
+    }
+
+    .gz-set-jump-num {
+        color: #b9f85b;
+        font-weight: 700;
+    }
+
+    /* Tab Panels */
+    .gz-set-panel {
+        display: none;
+    }
+
+    .gz-set-panel.active {
+        display: block;
+    }
+
+    /* Stack Kartu Pengaturan */
+    .gz-set-cards-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .gz-set-card {
+        background: #111318;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .gz-set-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 18px 22px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .gz-set-card-title-wrap {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .gz-set-card-icon {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(185, 248, 91, 0.12);
+        border: 1px solid rgba(185, 248, 91, 0.28);
+        color: #b9f85b;
+    }
+
+    .gz-set-card-head h3 {
+        margin: 0 0 3px;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: #f4f4f5;
+        letter-spacing: -0.01em;
+    }
+
+    .gz-set-card-head p {
+        margin: 0;
+        font-size: 12.5px;
+        color: #9ca3af;
+        line-height: 1.45;
+    }
+
+    .gz-set-where-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #d4d4d8;
+        font-size: 11.5px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .gz-set-where-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #b9f85b;
+    }
+
+    .gz-set-card-body {
+        padding: 20px 22px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .gz-set-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .gz-set-grid-banner {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 16px;
+    }
+
+    .gz-set-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .gz-set-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .gz-set-field label {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #d4d4d8;
+        margin: 0;
+    }
+
+    .gz-media-status {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+
+    .gz-media-status.is-custom {
+        background: rgba(185, 248, 91, 0.14);
+        border: 1px solid rgba(185, 248, 91, 0.34);
+        color: #b9f85b;
+    }
+
+    .gz-media-status.is-default {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #9ca3af;
+    }
+
+    .gz-set-hint {
+        font-size: 11.5px;
+        color: #71717a;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .gz-set-field .form-control {
+        background: #0b0c10;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 11px;
+        color: #f4f4f5;
+        padding: 10px 13px;
+        font-size: 13.5px;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .gz-set-field .form-control:focus {
+        border-color: rgba(185, 248, 91, 0.55);
+        box-shadow: 0 0 0 3px rgba(185, 248, 91, 0.12);
+        outline: none;
+    }
+
+    /* Kotak Upload Media + Tombol Hapus Default */
+    .gz-upload-box {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 13px 15px;
+        background: #0b0c10;
+        border: 1px dashed rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        transition: border-color 0.18s ease;
+    }
+
+    .gz-upload-box:hover {
+        border-color: rgba(185, 248, 91, 0.45);
+    }
+
+    .gz-upload-preview {
+        width: 64px;
+        height: 64px;
+        min-width: 64px;
+        border-radius: 10px;
+        background: #161820;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        color: #71717a;
+        font-size: 11px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .gz-upload-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .gz-upload-input-wrap {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .gz-file-input {
+        width: 100%;
+        color: #a1a1aa;
+        font-size: 12.5px;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+
+    .gz-file-input::file-selector-button {
+        margin-right: 12px;
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: #1b1e27;
+        color: #f4f4f5;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .gz-file-input::file-selector-button:hover {
+        background: #242834;
+        border-color: rgba(185, 248, 91, 0.45);
+    }
+
+    .gz-btn-remove-media {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 13px;
+        border-radius: 9px;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        background: rgba(239, 68, 68, 0.12);
+        color: #fca5a5;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .gz-btn-remove-media:hover {
+        background: rgba(239, 68, 68, 0.24);
+        border-color: rgba(248, 113, 113, 0.65);
+        color: #ffffff;
+    }
+
+    .gz-btn-remove-media:active {
+        transform: scale(0.97);
+    }
+
+    /* Sticky Bar Simpan */
+    .gz-set-save-bar {
+        position: sticky;
+        bottom: 14px;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 14px 20px;
+        margin-top: 20px;
+        background: rgba(17, 19, 24, 0.94);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(185, 248, 91, 0.26);
+        border-radius: 16px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .gz-set-save-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: #a1a1aa;
+    }
+
+    .gz-set-save-info strong {
+        color: #f4f4f5;
+    }
+
+    .gz-btn-lime {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        border: none;
+        border-radius: 11px;
+        background: #b9f85b;
+        color: #0b0d10;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: filter 0.16s ease, transform 0.12s ease;
+    }
+
+    .gz-btn-lime:hover {
+        filter: brightness(1.06);
+    }
+
+    .gz-btn-lime:active {
+        transform: scale(0.97);
+    }
+
+    /* ==================== TAB 2: KOTAK MASUK TIKET CS ==================== */
+    .gz-cs-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .gz-cs-stat-box {
+        background: #111318;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 14px 16px;
+    }
+
+    .gz-cs-stat-label {
+        display: block;
+        font-size: 12px;
+        color: #9ca3af;
+        margin-bottom: 4px;
+    }
+
+    .gz-cs-stat-val {
+        font-size: 22px;
+        font-weight: 800;
+        color: #f4f4f5;
+        line-height: 1.1;
+    }
+
+    .gz-cs-stat-box.st-baru .gz-cs-stat-val {
+        color: #fca5a5;
+    }
+
+    .gz-cs-stat-box.st-proses .gz-cs-stat-val {
+        color: #fde68a;
+    }
+
+    .gz-cs-stat-box.st-selesai .gz-cs-stat-val {
+        color: #b9f85b;
+    }
+
+    .gz-cs-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .gz-cs-filter-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .gz-cs-filter-btn {
+        padding: 6px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #111318;
+        color: #a1a1aa;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.16s ease;
+    }
+
+    .gz-cs-filter-btn:hover {
+        color: #f4f4f5;
+        border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .gz-cs-filter-btn.active {
+        background: rgba(185, 248, 91, 0.14);
+        border-color: rgba(185, 248, 91, 0.45);
+        color: #b9f85b;
+    }
+
+    .gz-cs-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .gz-ticket-card {
+        background: #111318;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 18px 20px;
+        transition: border-color 0.18s ease;
+    }
+
+    .gz-ticket-card:hover {
+        border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .gz-ticket-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+
+    .gz-ticket-sender {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .gz-ticket-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(185, 248, 91, 0.14);
+        color: #b9f85b;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .gz-ticket-sender strong {
+        color: #f4f4f5;
+        font-size: 14px;
+    }
+
+    .gz-ticket-email {
+        display: block;
+        font-size: 12px;
+        color: #71717a;
+    }
+
+    .gz-ticket-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .gz-ticket-message {
+        margin: 0 0 14px;
+        padding: 13px 15px;
+        background: #0b0c10;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-left: 3px solid rgba(185, 248, 91, 0.55);
+        border-radius: 10px;
+        color: #e4e4e7;
+        font-size: 13.5px;
+        line-height: 1.55;
+    }
+
+    .gz-ticket-reply-bar {
+        display: grid;
+        grid-template-columns: 150px 1fr auto;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .gz-ticket-reply-bar .form-control {
+        background: #0b0c10;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        color: #f4f4f5;
+        font-size: 13px;
+        height: 38px;
+        padding: 0 12px;
+    }
+
+    .gz-empty-cs {
+        text-align: center;
+        padding: 46px 20px;
+        background: #111318;
+        border: 1px dashed rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        color: #9ca3af;
+    }
+
+    .gz-empty-cs h4 {
+        margin: 0 0 6px;
+        color: #f4f4f5;
+        font-size: 15px;
+    }
+
+    .gz-empty-cs p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+
+        .gz-set-grid-2,
+        .gz-set-grid-banner,
+        .gz-cs-stats {
+            grid-template-columns: 1fr;
+        }
+
+        .gz-ticket-reply-bar {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<!-- Bar Navigasi Tab Utama -->
+<div class="gz-set-tabs">
+    <div class="gz-set-tab-group" role="tablist" aria-label="Kategori Pengaturan dan CS">
+        <button type="button" class="gz-set-tab-btn active" data-tab-target="panel-settings" role="tab"
+            aria-selected="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span>Pengaturan Website</span>
+            <span class="gz-set-tab-count">4 Bagian</span>
+        </button>
+
+        <button type="button" class="gz-set-tab-btn" data-tab-target="panel-tickets" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Kotak Masuk Tiket CS</span>
+            <span class="gz-set-tab-count {% if ns.baru > 0 %}has-new{% endif %}">
+                {% if ns.baru > 0 %}{{ ns.baru }} Baru{% else %}{{ support_messages|length }}{% endif %}
+            </span>
+        </button>
+    </div>
+</div>
+
+<!-- ==================== PANEL 1: PENGATURAN WEBSITE ==================== -->
+<div id="panel-settings" class="gz-set-panel active">
+    <!-- Navigasi Lompat Cepat per Bagian -->
+    <div class="gz-set-jump-bar">
+        <a href="#sec-brand" class="gz-set-jump-pill"><span class="gz-set-jump-num">01</span> Identitas Brand</a>
+        <a href="#sec-banner" class="gz-set-jump-pill"><span class="gz-set-jump-num">02</span> Hero Banner Beranda</a>
+        <a href="#sec-contact" class="gz-set-jump-pill"><span class="gz-set-jump-num">03</span> Kontak CS</a>
+        <a href="#sec-payment" class="gz-set-jump-pill"><span class="gz-set-jump-num">04</span> Rekening Manual</a>
+    </div>
+
+    <form action="{{ url_for('admin.settings') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="gz-set-cards-stack">
+            <!-- BAGIAN 1: IDENTITAS BRAND & LOGO -->
+            <section class="gz-set-card" id="sec-brand">
+                <div class="gz-set-card-head">
+                    <div class="gz-set-card-title-wrap">
+                        <div class="gz-set-card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="3" />
+                                <path d="M9 9h6v6H9z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>1. Identitas Brand & Logo</h3>
+                            <p>Mengatur nama toko, slogan utama, dan logo resmi website kamu.</p>
+                        </div>
+                    </div>
+                    <span class="gz-set-where-badge"><span class="gz-set-where-dot"></span>Tampil di: Navbar, Footer &
+                        Tab Browser</span>
+                </div>
+
+                <div class="gz-set-card-body">
+                    <div class="gz-set-grid-2">
+                        <div class="gz-set-field">
+                            <label for="site_name">Nama Website</label>
+                            <input type="text" id="site_name" name="site_name" class="form-control"
+                                value="{{ site_settings.site_name }}" placeholder="Contoh: GAMEZONE TOPUP">
+                            <p class="gz-set-hint">Muncul sebagai nama brand utama di header dan invoice transaksi.</p>
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="site_tagline">Tagline Website</label>
+                            <input type="text" id="site_tagline" name="site_tagline" class="form-control"
+                                value="{{ site_settings.site_tagline }}"
+                                placeholder="Contoh: Top Up All Game Lebih Mudah, Cepat & Aman">
+                            <p class="gz-set-hint">Deskripsi singkat toko pada footer dan judul halaman.</p>
+                        </div>
+                    </div>
+
+                    <div class="gz-set-field">
+                        <div class="gz-set-label-row">
+                            <label for="site_logo">Logo Website (Opsional)</label>
+                            {% if site_settings.get('site_logo') %}
+                            <span class="gz-media-status is-custom">Logo Kustom Aktif</span>
+                            {% else %}
+                            <span class="gz-media-status is-default">Memakai Logo Default</span>
+                            {% endif %}
+                        </div>
+                        <div class="gz-upload-box">
+                            <div class="gz-upload-preview" id="previewLogoBox">
+                                {% if site_settings.get('site_logo') %}
+                                <img src="{{ site_settings.get('site_logo') }}" alt="Logo aktif">
+                                {% else %}
+                                <span>Default</span>
+                                {% endif %}
+                            </div>
+                            <div class="gz-upload-input-wrap">
+                                <input type="file" id="site_logo" name="site_logo" class="gz-file-input"
+                                    accept=".png,.jpg,.jpeg,.webp" data-preview-target="previewLogoBox">
+                                <p class="gz-set-hint" style="margin-top: 6px;">Format PNG/JPG/WEBP (maks. 2 MB).
+                                    Biarkan kosong jika tidak ingin mengganti logo.</p>
+                            </div>
+                            {% if site_settings.get('site_logo') %}
+                            <button type="submit" name="action" value="remove_logo" formnovalidate
+                                class="gz-btn-remove-media"
+                                onclick="return confirm('Hapus logo kustom dan kembalikan ke logo default?');">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                </svg>
+                                Hapus & Kembalikan Default
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAGIAN 2: HERO BANNER BERANDA -->
+            <section class="gz-set-card" id="sec-banner">
+                <div class="gz-set-card-head">
+                    <div class="gz-set-card-title-wrap">
+                        <div class="gz-set-card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="4" width="20" height="16" rx="2" />
+                                <path d="m2 15 5-5 4 4 5-6 6 7" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>2. Tampilan Hero Banner Beranda</h3>
+                            <p>Mengatur teks promo utama dan gambar latar pada kotak showcase halaman depan.</p>
+                        </div>
+                    </div>
+                    <span class="gz-set-where-badge"><span class="gz-set-where-dot"></span>Tampil di: Halaman Beranda
+                        (Atas)</span>
+                </div>
+
+                <div class="gz-set-card-body">
+                    <div class="gz-set-grid-banner">
+                        <div class="gz-set-field">
+                            <label for="promo_banner_badge">Badge Promo Kecil</label>
+                            <input type="text" id="promo_banner_badge" name="promo_banner_badge" class="form-control"
+                                value="{{ site_settings.promo_banner_badge }}" placeholder="Contoh: Diskon hingga 50%">
+                            <p class="gz-set-hint">Pil hijau kecil tepat di atas judul utama.</p>
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="promo_banner_title">Judul Besar Hero Banner</label>
+                            <input type="text" id="promo_banner_title" name="promo_banner_title" class="form-control"
+                                value="{{ site_settings.promo_banner_title }}"
+                                placeholder="Contoh: TOP UP ALL GAME LEBIH MUDAH, CEPAT & AMAN">
+                            <p class="gz-set-hint">Headline utama yang pertama kali dilihat pengunjung.</p>
+                        </div>
+                    </div>
+
+                    <div class="gz-set-field">
+                        <label for="promo_banner_subtitle">Subjudul / Deskripsi Hero</label>
+                        <textarea id="promo_banner_subtitle" name="promo_banner_subtitle" rows="2" class="form-control"
+                            placeholder="Penjelasan singkat keunggulan layanan top-up...">{{ site_settings.promo_banner_subtitle }}</textarea>
+                        <p class="gz-set-hint">Teks penjelas 1–2 baris di bawah judul besar beranda.</p>
+                    </div>
+
+                    <div class="gz-set-field">
+                        <div class="gz-set-label-row">
+                            <label for="promo_banner_image">Gambar Kartu Hero / Banner Promosi (Opsional)</label>
+                            {% if site_settings.get('promo_banner_image') %}
+                            <span class="gz-media-status is-custom">Banner Kustom Aktif</span>
+                            {% else %}
+                            <span class="gz-media-status is-default">Memakai Ilustrasi Voxel Default</span>
+                            {% endif %}
+                        </div>
+                        <div class="gz-upload-box">
+                            <div class="gz-upload-preview" id="previewBannerBox">
+                                {% if site_settings.get('promo_banner_image') %}
+                                <img src="{{ site_settings.get('promo_banner_image') }}" alt="Banner aktif">
+                                {% else %}
+                                <span>Voxel</span>
+                                {% endif %}
+                            </div>
+                            <div class="gz-upload-input-wrap">
+                                <input type="file" id="promo_banner_image" name="promo_banner_image"
+                                    class="gz-file-input" accept=".png,.jpg,.jpeg,.webp"
+                                    data-preview-target="previewBannerBox">
+                                <p class="gz-set-hint" style="margin-top: 6px;">Format PNG/JPG/WEBP (maks. 2 MB). Klik
+                                    <strong>Hapus &amp; Kembalikan Default</strong> untuk balik ke ilustrasi Voxel awal.
+                                </p>
+                            </div>
+                            {% if site_settings.get('promo_banner_image') %}
+                            <button type="submit" name="action" value="remove_banner" formnovalidate
+                                class="gz-btn-remove-media"
+                                onclick="return confirm('Hapus gambar banner yang diupload dan kembalikan ke ilustrasi Voxel default?');">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                </svg>
+                                Hapus & Kembalikan Default
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAGIAN 3: KONTAK CUSTOMER SERVICE -->
+            <section class="gz-set-card" id="sec-contact">
+                <div class="gz-set-card-head">
+                    <div class="gz-set-card-title-wrap">
+                        <div class="gz-set-card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>3. Kontak Customer Service</h3>
+                            <p>Saluran resmi agar pembeli bisa menghubungi admin saat ada kendala pesanan.</p>
+                        </div>
+                    </div>
+                    <span class="gz-set-where-badge"><span class="gz-set-where-dot"></span>Tampil di: Halaman Bantuan &
+                        Tombol WA</span>
+                </div>
+
+                <div class="gz-set-card-body">
+                    <div class="gz-set-grid-2">
+                        <div class="gz-set-field">
+                            <label for="contact_whatsapp">Nomor WhatsApp CS</label>
+                            <input type="text" id="contact_whatsapp" name="contact_whatsapp" class="form-control"
+                                value="{{ site_settings.contact_whatsapp }}" placeholder="6281234567890">
+                            <p class="gz-set-hint">Gunakan awalan <code>62</code> tanpa tanda <code>+</code> atau spasi
+                                (contoh: <code>6281394648225</code>).</p>
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="contact_email">Email Layanan Pelanggan</label>
+                            <input type="email" id="contact_email" name="contact_email" class="form-control"
+                                value="{{ site_settings.contact_email }}" placeholder="support@gamezonetopup.id">
+                            <p class="gz-set-hint">Ditampilkan sebagai alamat email resmi bantuan di footer dan pusat
+                                bantuan.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAGIAN 4: REKENING & PEMBAYARAN MANUAL -->
+            <section class="gz-set-card" id="sec-payment">
+                <div class="gz-set-card-head">
+                    <div class="gz-set-card-title-wrap">
+                        <div class="gz-set-card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="5" width="20" height="14" rx="2" />
+                                <line x1="2" y1="10" x2="22" y2="10" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3>4. Rekening & E-Wallet (Pembayaran Manual)</h3>
+                            <p>Daftar nomor tujuan transfer yang ditampilkan ke pelanggan selama mode pembayaran
+                                manual/simulasi aktif.</p>
+                        </div>
+                    </div>
+                    <span class="gz-set-where-badge"><span class="gz-set-where-dot"></span>Tampil di: Halaman
+                        Pembayaran</span>
+                </div>
+
+                <div class="gz-set-card-body">
+                    <div class="gz-set-grid-2">
+                        <div class="gz-set-field">
+                            <label for="ewallet_number">Nomor E-Wallet (DANA / OVO / GoPay / ShopeePay)</label>
+                            <input type="text" id="ewallet_number" name="ewallet_number" class="form-control"
+                                value="{{ site_settings.ewallet_number }}"
+                                placeholder="0812-3456-7890 a.n. GAMEZONE TOPUP">
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="bank_bca">Rekening Bank BCA</label>
+                            <input type="text" id="bank_bca" name="bank_bca" class="form-control"
+                                value="{{ site_settings.bank_bca }}" placeholder="1234567890 a.n. Nama Pemilik">
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="bank_bri">Rekening Bank BRI</label>
+                            <input type="text" id="bank_bri" name="bank_bri" class="form-control"
+                                value="{{ site_settings.bank_bri }}" placeholder="001201000000501 a.n. Nama Pemilik">
+                        </div>
+                        <div class="gz-set-field">
+                            <label for="bank_mandiri">Rekening Bank Mandiri</label>
+                            <input type="text" id="bank_mandiri" name="bank_mandiri" class="form-control"
+                                value="{{ site_settings.bank_mandiri }}" placeholder="1320000007788 a.n. Nama Pemilik">
+                        </div>
+                    </div>
+
+                    <div class="gz-set-field">
+                        <label for="payment_info_note">Catatan Informasi Pembayaran</label>
+                        <textarea id="payment_info_note" name="payment_info_note" rows="2" class="form-control"
+                            placeholder="Pesan pemberitahuan yang tampil di kotak kuning halaman pembayaran...">{{ site_settings.payment_info_note }}</textarea>
+                        <p class="gz-set-hint">Muncul di banner pemberitahuan bagian atas halaman pembayaran pelanggan.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bar Simpan Sticky -->
+        <div class="gz-set-save-bar">
+            <div class="gz-set-save-info">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b9f85b" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                </svg>
+                <span>Semua perubahan di <strong>4 bagian pengaturan</strong> akan disimpan sekaligus.</span>
+            </div>
+            <button type="submit" class="gz-btn-lime">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                </svg>
+                Simpan Pengaturan
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- ==================== PANEL 2: KOTAK MASUK TIKET CS ==================== -->
+<div id="panel-tickets" class="gz-set-panel" data-section="support-tickets">
+    <div id="support-tickets">
+        <!-- Ringkasan Status Tiket -->
+        <div class="gz-cs-stats">
+            <div class="gz-cs-stat-box">
+                <span class="gz-cs-stat-label">Total Tiket Masuk</span>
+                <div class="gz-cs-stat-val">{{ support_messages|length }}</div>
+            </div>
+            <div class="gz-cs-stat-box st-baru">
+                <span class="gz-cs-stat-label">Belum Dibaca (Baru)</span>
+                <div class="gz-cs-stat-val">{{ ns.baru }}</div>
+            </div>
+            <div class="gz-cs-stat-box st-proses">
+                <span class="gz-cs-stat-label">Sedang Diproses</span>
+                <div class="gz-cs-stat-val">{{ ns.diproses }}</div>
+            </div>
+            <div class="gz-cs-stat-box st-selesai">
+                <span class="gz-cs-stat-label">Selesai Ditangani</span>
+                <div class="gz-cs-stat-val">{{ ns.selesai }}</div>
+            </div>
+        </div>
+
+        <!-- Filter Status Tiket -->
+        <div class="gz-cs-toolbar">
+            <div class="gz-cs-filter-group" aria-label="Filter status tiket">
+                <button type="button" class="gz-cs-filter-btn active" data-ticket-filter="all">Semua ({{
+                    support_messages|length }})</button>
+                <button type="button" class="gz-cs-filter-btn" data-ticket-filter="Baru">Baru ({{ ns.baru }})</button>
+                <button type="button" class="gz-cs-filter-btn" data-ticket-filter="Diproses">Diproses ({{ ns.diproses
+                    }})</button>
+                <button type="button" class="gz-cs-filter-btn" data-ticket-filter="Selesai">Selesai ({{ ns.selesai
+                    }})</button>
+            </div>
+        </div>
+
+        {% if support_messages %}
+        <div class="gz-cs-list" id="gzTicketList">
+            {% for msg in support_messages %}
+            <article class="gz-ticket-card" data-ticket-status="{{ msg.status }}">
+                <div class="gz-ticket-top">
+                    <div class="gz-ticket-sender">
+                        <span class="gz-ticket-avatar">{{ msg.name[:2]|upper }}</span>
+                        <div>
+                            <strong>{{ msg.name }}</strong>
+                            <span class="gz-ticket-email">{{ msg.email }}</span>
+                        </div>
+                        <span class="badge badge-info">{{ msg.category }}</span>
+                        {% if msg.invoice_number %}
+                        <span class="badge badge-purple">{{ msg.invoice_number }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="gz-ticket-meta">
+                        <span class="badge {{ msg.status|status_class }}">{{ msg.status }}</span>
+                        <span class="text-muted-sm">{{ msg.created_at|date_id }}</span>
+                    </div>
+                </div>
+
+                <p class="gz-ticket-message">{{ msg.message }}</p>
+
+                <form action="{{ url_for('admin.support_update', msg_id=msg.id) }}" method="POST"
+                    class="gz-ticket-reply-bar">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="status" class="form-control" aria-label="Status tiket">
+                        {% for st in ['Baru', 'Diproses', 'Selesai'] %}
+                        <option value="{{ st }}" {% if msg.status==st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="admin_reply" class="form-control" value="{{ msg.admin_reply or '' }}"
+                        placeholder="Tulis balasan atau catatan admin (dikirim ke notifikasi pelanggan)...">
+                    <button type="submit" class="gz-btn-lime" style="padding: 8px 16px; font-size: 12.5px;">Update
+                        Tiket</button>
+                </form>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="gz-empty-cs">
+            <h4>Belum Ada Tiket Bantuan Masuk</h4>
+            <p>Pesan dari formulir Customer Service pelanggan akan muncul otomatis di sini.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    (function () {
+        const tabBtns = document.querySelectorAll('.gz-set-tab-btn');
+        const panels = document.querySelectorAll('.gz-set-panel');
+
+        function activateTab(targetId) {
+            tabBtns.forEach(function (btn) {
+                const isMatch = btn.getAttribute('data-tab-target') === targetId;
+                btn.classList.toggle('active', isMatch);
+                btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+            });
+            panels.forEach(function (panel) {
+                panel.classList.toggle('active', panel.id === targetId);
+            });
+        }
+
+        tabBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activateTab(btn.getAttribute('data-tab-target'));
+            });
+        });
+
+        if (window.location.hash === '#support-tickets') {
+            activateTab('panel-tickets');
+        }
+
+        // Filter status tiket CS
+        const filterBtns = document.querySelectorAll('.gz-cs-filter-btn');
+        const ticketCards = document.querySelectorAll('.gz-ticket-card');
+
+        filterBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const filter = btn.getAttribute('data-ticket-filter');
+                filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+                ticketCards.forEach(function (card) {
+                    const status = card.getAttribute('data-ticket-status');
+                    card.style.display = (filter === 'all' || status === filter) ? '' : 'none';
+                });
+            });
+        });
+
+        // Live preview instan saat memilih file gambar baru sebelum disimpan
+        document.querySelectorAll('.gz-file-input[data-preview-target]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                const box = document.getElementById(input.getAttribute('data-preview-target'));
+                if (!box) return;
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = 'Preview baru';
+                box.innerHTML = '';
+                box.appendChild(img);
+            });
+        });
+    })();
+</script>
+{% endblock %}

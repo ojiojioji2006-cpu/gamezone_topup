@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Transaksi{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="dashboard-layout">
+        <!-- Sidebar Dashboard Pengguna -->
+        <aside class="dashboard-sidebar card">
+            <div class="sidebar-user-card">
+                <div class="user-avatar-lg">{{ current_user.initials }}</div>
+                <div class="sidebar-user-info">
+                    <strong>{{ current_user.full_name }}</strong>
+                    <span>{{ current_user.email }}</span>
+                </div>
+            </div>
+
+            <nav class="dashboard-nav" aria-label="Menu Dashboard Pengguna">
+                <a href="{{ url_for('user.dashboard') }}" class="dash-nav-item">Overview</a>
+                <a href="{{ url_for('user.profile') }}" class="dash-nav-item">Profil Saya</a>
+                <a href="{{ url_for('user.profile') }}#edit-profil" class="dash-nav-item">Edit Profil</a>
+                <a href="{{ url_for('user.profile') }}#ubah-password" class="dash-nav-item">Ubah Password</a>
+                <a href="{{ url_for('user.history') }}" class="dash-nav-item active">Riwayat Transaksi</a>
+                <a href="{{ url_for('user.vouchers') }}" class="dash-nav-item">Voucher Saya</a>
+                <a href="{{ url_for('user.notifications') }}" class="dash-nav-item">
+                    <span>Notifikasi</span>
+                    {% if unread_notif_count > 0 %}
+                    <span class="badge badge-danger">{{ unread_notif_count }}</span>
+                    {% endif %}
+                </a>
+                <form action="{{ url_for('auth.logout') }}" method="POST" class="dash-logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="dash-nav-item dash-nav-logout">Logout</button>
+                </form>
+            </nav>
+        </aside>
+
+        <div class="dashboard-main">
+            <div class="page-header-row">
+                <div>
+                    <h1 class="page-title">Riwayat Transaksi</h1>
+                    <p class="page-subtitle">Daftar seluruh pesanan top-up yang terhubung dengan akun Anda.</p>
+                </div>
+            </div>
+
+            <!-- Filter & Pencarian -->
+            <div class="card toolbar-card">
+                <form action="{{ url_for('user.history') }}" method="GET" class="history-filter-form">
+                    <select name="status" class="form-control form-control-sm" onchange="this.form.submit()"
+                        aria-label="Filter status">
+                        <option value="">Semua Status</option>
+                        {% for st in ['Menunggu Pembayaran', 'Menunggu Konfirmasi', 'Dibayar', 'Diproses', 'Berhasil',
+                        'Gagal', 'Kedaluwarsa'] %}
+                        <option value="{{ st }}" {% if status_filter==st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="q" class="form-control form-control-sm"
+                        placeholder="Cari nomor invoice, game, atau User ID..." value="{{ q }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+                    {% if status_filter or q %}
+                    <a href="{{ url_for('user.history') }}" class="btn btn-outline btn-sm">Reset</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Tabel Transaksi -->
+            <div class="card">
+                {% if transactions %}
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>No. Invoice</th>
+                                <th>Tanggal</th>
+                                <th>Game & Produk</th>
+                                <th>Total Harga</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions %}
+                            <tr>
+                                <td><strong>{{ tx.invoice_number }}</strong></td>
+                                <td>{{ tx.created_at|date_id(false) }}</td>
+                                <td>
+                                    <strong>{{ tx.game.name }}</strong>
+                                    <div class="text-muted-sm">{{ tx.primary_item_name }} • ID: {{ tx.game_user_id }}
+                                    </div>
+                                </td>
+                                <td><strong>{{ tx.total_amount|rupiah }}</strong></td>
+                                <td>
+                                    <span class="badge {{ tx.payment_status|status_class }}">{{ tx.payment_status
+                                        }}</span>
+                                </td>
+                                <td>
+                                    <div class="table-actions">
+                                        {% if tx.payment_status == 'Menunggu Pembayaran' %}
+                                        <a href="{{ url_for('checkout.payment_page', invoice_number=tx.invoice_number) }}"
+                                            class="btn btn-primary btn-xs">Bayar</a>
+                                        {% endif %}
+                                        <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                                            class="btn btn-outline btn-xs">Detail</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if pagination.pages > 1 %}
+                <nav class="pagination" aria-label="Navigasi halaman">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('user.history', page=pagination.prev_num, status=status_filter, q=q) }}"
+                        class="page-btn">«</a>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                    <a href="{{ url_for('user.history', page=p, status=status_filter, q=q) }}"
+                        class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+                    {% else %}
+                    <span class="page-dots">...</span>
+                    {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('user.history', page=pagination.next_num, status=status_filter, q=q) }}"
+                        class="page-btn">»</a>
+                    {% endif %}
+                </nav>
+                {% endif %}
+                {% else %}
+                <div class="empty-state-box">
+                    <div class="empty-state-icon">📋</div>
+                    <h3>Belum Ada Riwayat Transaksi</h3>
+                    <p>Transaksi yang Anda lakukan saat login akan tampil lengkap di halaman ini.</p>
+                    <a href="{{ url_for('games.catalog') }}" class="btn btn-primary">Jelajahi Game</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Detail Transaksi {{ tx.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Beranda</a>
+        <span>/</span>
+        <a href="{{ url_for('transactions.check_transaction') }}">Cek Transaksi</a>
+        <span>/</span>
+        <span class="current">{{ tx.invoice_number }}</span>
+    </nav>
+
+    <!-- Header Invoice -->
+    <div class="card invoice-hero-card" style="margin-bottom: 24px;">
+        <div class="payment-top-header">
+            <div>
+                <span class="badge badge-info" style="margin-bottom: 8px;">INVOICE TRANSAKSI</span>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <h1 style="margin: 0;">{{ tx.invoice_number }}</h1>
+                    <button type="button" class="btn btn-outline btn-xs" data-copy="{{ tx.invoice_number }}">Salin
+                        Invoice</button>
+                </div>
+                <p class="text-muted-sm" style="margin-top: 6px;">
+                    Dibuat pada {{ tx.created_at|date_id }} • Diperbarui {{ tx.updated_at|date_id }}
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <span class="badge {{ tx.payment_status|status_class }}">Bayar: {{ tx.payment_status }}</span>
+                <span class="badge {{ tx.delivery_status|status_class }}">Kirim: {{ tx.delivery_status }}</span>
+            </div>
+        </div>
+
+        {% if tx.payment_status == 'Menunggu Pembayaran' %}
+        <div class="payment-status-callout" style="margin-top: 16px;">
+            <p>Pesanan ini masih menunggu pembayaran. Selesaikan pembayaran sebelum batas waktu berakhir agar pesanan
+                segera diproses.</p>
+            <a href="{{ url_for('checkout.payment_page', invoice_number=tx.invoice_number) }}" class="btn btn-primary">
+                Lanjutkan ke Halaman Pembayaran →
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Timeline 5 Tahap -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h2 style="margin-bottom: 18px;">Timeline Status Pesanan</h2>
+        <div class="timeline-steps">
+            {% for step in tx.timeline_steps %}
+            <div
+                class="timeline-step {% if step.failed %}is-failed{% elif step.done %}is-done{% elif step.active %}is-active{% endif %}">
+                <div class="timeline-marker">
+                    {% if step.failed %}
+                    ×
+                    {% elif step.done %}
+                    ✓
+                    {% else %}
+                    {{ loop.index }}
+                    {% endif %}
+                </div>
+                <div class="timeline-body">
+                    <strong>{{ step.title }}</strong>
+                    <p>{{ step.desc }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Detail Produk & Rincian Pembayaran -->
+    <div class="detail-two-col">
+        <!-- Kolom Kiri: Produk & Akun Game -->
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">Informasi Produk & Akun</h3>
+            <div class="detail-kv-list">
+                <div class="detail-kv">
+                    <span>Game</span>
+                    <strong>{{ tx.game.name }}</strong>
+                </div>
+                <div class="detail-kv">
+                    <span>Produk / Nominal</span>
+                    <strong>{{ tx.primary_item_name }}</strong>
+                </div>
+                <div class="detail-kv">
+                    <span>{{ tx.game.user_id_label }}</span>
+                    <strong>{{ tx.game_user_id }}</strong>
+                </div>
+                {% if tx.game_server_id %}
+                <div class="detail-kv">
+                    <span>{{ tx.game.server_label }}</span>
+                    <strong>{{ tx.game_server_id }}</strong>
+                </div>
+                {% endif %}
+                {% if tx.game_nickname %}
+                <div class="detail-kv text-success">
+                    <span>Nickname Akun</span>
+                    <strong>{{ tx.game_nickname }}</strong>
+                </div>
+                {% endif %}
+                <div class="detail-kv">
+                    <span>Email Pembeli</span>
+                    <strong>{{ tx.buyer_email }}</strong>
+                </div>
+                {% if tx.buyer_whatsapp %}
+                <div class="detail-kv">
+                    <span>WhatsApp</span>
+                    <strong>{{ tx.buyer_whatsapp }}</strong>
+                </div>
+                {% endif %}
+                {% if tx.supplier_sn %}
+                <div class="detail-kv">
+                    <span>SN / Bukti Pengiriman</span>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <strong><code>{{ tx.supplier_sn }}</code></strong>
+                        <button type="button" class="btn btn-outline btn-xs" data-copy="{{ tx.supplier_sn }}">Salin
+                            SN</button>
+                    </div>
+                </div>
+                {% endif %}
+                {% if tx.supplier_message %}
+                <div class="detail-kv">
+                    <span>Keterangan Sistem</span>
+                    <span>{{ tx.supplier_message }}</span>
+                </div>
+                {% endif %}
+                {% if tx.admin_note %}
+                <div class="detail-kv">
+                    <span>Catatan Admin</span>
+                    <strong>{{ tx.admin_note }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Rincian Pembayaran -->
+        <div class="card">
+            <h3 style="margin-bottom: 16px;">Rincian Pembayaran</h3>
+            <div class="detail-kv-list">
+                <div class="detail-kv">
+                    <span>Metode Pembayaran</span>
+                    <strong>{{ tx.payment_method }}</strong>
+                </div>
+                {% if tx.payment and tx.payment.payment_reference %}
+                <div class="detail-kv">
+                    <span>Referensi Pembayaran</span>
+                    <strong><code>{{ tx.payment.payment_reference }}</code></strong>
+                </div>
+                {% endif %}
+                <div class="detail-kv">
+                    <span>Harga Produk</span>
+                    <strong>{{ tx.subtotal|rupiah }}</strong>
+                </div>
+                {% if tx.discount_amount > 0 %}
+                <div class="detail-kv text-success">
+                    <span>Diskon {% if tx.voucher_code %}({{ tx.voucher_code }}){% endif %}</span>
+                    <strong>- {{ tx.discount_amount|rupiah }}</strong>
+                </div>
+                {% endif %}
+                <div class="detail-kv">
+                    <span>Biaya Layanan</span>
+                    <strong>{{ tx.admin_fee|rupiah }}</strong>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-total-row">
+                    <span>Total Pembayaran</span>
+                    <strong>{{ tx.total_amount|rupiah }}</strong>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+                <a href="{{ url_for('games.detail', slug=tx.game.slug) }}" class="btn btn-primary btn-block">
+                    Top Up {{ tx.game.name }} Lagi
+                </a>
+                <a href="https://wa.me/6281394648225?text=Halo%20Admin%20{{ site_settings.site_name|urlencode }}%2C%20saya%20butuh%20bantuan%20untuk%20invoice%20{{ tx.invoice_number }}"
+                    target="_blank" rel="noopener" class="btn btn-outline btn-block">
+                    Hubungi CS WhatsApp Mengenai Invoice Ini
+                </a>
+                <a href="{{ url_for('transactions.check_transaction') }}" class="btn btn-outline btn-block btn-sm">
+                    Cek Invoice Lainnya
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

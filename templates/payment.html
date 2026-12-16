@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}Pembayaran {{ tx.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Beranda</a>
+        <span>/</span>
+        <a href="{{ url_for('transactions.check_transaction') }}">Cek Transaksi</a>
+        <span>/</span>
+        <span class="current">Pembayaran</span>
+    </nav>
+
+    <!-- Progress Stepper -->
+    <div class="checkout-stepper">
+        <div class="stepper-item done">
+            <span class="stepper-circle">✓</span>
+            <span>Detail & Metode</span>
+        </div>
+        <div class="stepper-line done"></div>
+        <div class="stepper-item active">
+            <span class="stepper-circle">2</span>
+            <span>Pembayaran</span>
+        </div>
+        <div class="stepper-line"></div>
+        <div class="stepper-item {% if tx.payment_status == 'Berhasil' %}done{% endif %}">
+            <span class="stepper-circle">3</span>
+            <span>Selesai</span>
+        </div>
+    </div>
+
+    {% set is_gateway = tx.payment and tx.payment.gateway_name == 'tripay' %}
+
+    <div class="alert-notice-box">
+        <strong>Informasi Mode Pembayaran:</strong> {{ payment_notice }}
+    </div>
+
+    <div class="payment-layout">
+        <!-- Kolom Kiri -->
+        <div class="card payment-main-card">
+            <div class="payment-top-header">
+                <div>
+                    <span class="payment-method-badge">{{ tx.payment_method }}</span>
+                    <h1>Selesaikan Pembayaran</h1>
+                    <p>Nomor Invoice: <strong>{{ tx.invoice_number }}</strong></p>
+                </div>
+                <span class="badge {{ tx.payment_status|status_class }}">{{ tx.payment_status }}</span>
+            </div>
+
+            {% if tx.payment_status == 'Menunggu Pembayaran' %}
+            <div class="countdown-banner" data-countdown="{{ remaining_seconds }}">
+                Batas Waktu Pembayaran: <strong id="countdownDisplay">--:--:--</strong>
+            </div>
+            {% endif %}
+
+            <!-- Area Tampilan Saluran Pembayaran -->
+            <div class="payment-display-panel">
+                {% if tx.payment and tx.payment.qr_url %}
+                <!-- QRIS Dinamis Asli dari Payment Gateway Tripay -->
+                <div class="qris-box">
+                    <div class="qris-header">QRIS DINAMIS — {{ site_settings.site_name }}</div>
+                    <div class="qris-code-graphic">
+                        <img src="{{ tx.payment.qr_url }}" alt="QRIS Pembayaran {{ tx.invoice_number }}" width="220"
+                            height="220">
+                    </div>
+                    <span class="qris-ref">Ref Gateway: {{ tx.payment.payment_reference }}</span>
+                </div>
+                {% elif tx.payment_method == 'QRIS' and not is_gateway %}
+                <!-- QRIS Simulasi Lokal -->
+                <div class="qris-box">
+                    <div class="qris-header">QRIS SIMULASI — {{ site_settings.site_name }}</div>
+                    <div class="qris-code-graphic" aria-label="Kode QR Simulasi">
+                        <svg viewBox="0 0 120 120" width="180" height="180" xmlns="http://www.w3.org/2000/svg">
+                            <rect width="120" height="120" fill="#ffffff" />
+                            <rect x="8" y="8" width="28" height="28" fill="none" stroke="#0f172a" stroke-width="6" />
+                            <rect x="16" y="16" width="12" height="12" fill="#0f172a" />
+                            <rect x="84" y="8" width="28" height="28" fill="none" stroke="#0f172a" stroke-width="6" />
+                            <rect x="92" y="16" width="12" height="12" fill="#0f172a" />
+                            <rect x="8" y="84" width="28" height="28" fill="none" stroke="#0f172a" stroke-width="6" />
+                            <rect x="16" y="92" width="12" height="12" fill="#0f172a" />
+                            <rect x="46" y="12" width="8" height="8" fill="#1e293b" />
+                            <rect x="62" y="12" width="8" height="8" fill="#1e293b" />
+                            <rect x="46" y="28" width="16" height="8" fill="#1e293b" />
+                            <rect x="12" y="48" width="8" height="16" fill="#1e293b" />
+                            <rect x="28" y="48" width="16" height="8" fill="#1e293b" />
+                            <rect x="52" y="48" width="16" height="16" fill="#2563eb" />
+                            <rect x="76" y="48" width="12" height="8" fill="#1e293b" />
+                            <rect x="96" y="48" width="12" height="16" fill="#1e293b" />
+                            <rect x="28" y="64" width="8" height="12" fill="#1e293b" />
+                            <rect x="48" y="72" width="12" height="8" fill="#1e293b" />
+                            <rect x="68" y="68" width="16" height="12" fill="#1e293b" />
+                            <rect x="92" y="72" width="16" height="8" fill="#1e293b" />
+                            <rect x="46" y="88" width="12" height="20" fill="#1e293b" />
+                            <rect x="66" y="88" width="16" height="8" fill="#1e293b" />
+                            <rect x="66" y="102" width="28" height="8" fill="#1e293b" />
+                            <rect x="96" y="88" width="12" height="10" fill="#1e293b" />
+                        </svg>
+                    </div>
+                    <p class="qris-nmid">{{ method_detail.account_display if method_detail else '' }}</p>
+                    <span class="qris-ref">Ref Simulasi: {{ tx.payment.payment_reference if tx.payment else '-'
+                        }}</span>
+                </div>
+                {% else %}
+                <!-- Kode Virtual Account / Nomor Transfer -->
+                <div class="transfer-detail-box">
+                    <span class="transfer-label">
+                        {% if is_gateway and tx.payment.pay_code %}
+                        Nomor Virtual Account / Kode Bayar ({{ tx.payment_method }})
+                        {% elif method_detail and method_detail.category == 'Transfer Bank' %}
+                        Nomor Rekening Tujuan ({{ tx.payment_method }})
+                        {% else %}
+                        Nomor Tujuan Pembayaran ({{ tx.payment_method }})
+                        {% endif %}
+                    </span>
+                    {% set target_code = (tx.payment.pay_code if (tx.payment and tx.payment.pay_code) else
+                    (tx.payment.account_number if tx.payment else '-')) %}
+                    <div class="transfer-account-row">
+                        <strong id="accountCopyTarget">{{ target_code }}</strong>
+                        <button type="button" class="btn btn-outline btn-xs"
+                            data-copy="{{ target_code }}">Salin</button>
+                    </div>
+                    <span class="qris-ref">Referensi: {{ tx.payment.payment_reference if tx.payment else '-' }}</span>
+                </div>
+                {% endif %}
+
+                <div class="payment-total-highlight">
+                    <span>Total Pembayaran</span>
+                    <div class="payment-total-copy">
+                        <strong>{{ tx.total_amount|rupiah }}</strong>
+                        <button type="button" class="btn btn-outline btn-xs" data-copy="{{ tx.total_amount }}">Salin
+                            Nominal</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Instruksi -->
+            {% if method_detail and method_detail.instructions %}
+            <div class="payment-instructions">
+                <h3>Panduan Pembayaran {{ tx.payment_method }}</h3>
+                <ol>
+                    {% for step in method_detail.instructions %}
+                    <li>{{ step }}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+            {% endif %}
+
+            <!-- Aksi Pembayaran (Otomatis Gateway vs Manual) -->
+            {% if tx.payment_status == 'Menunggu Pembayaran' %}
+            {% if is_gateway %}
+            <div class="confirm-payment-form">
+                {% if tx.payment.checkout_url %}
+                <a href="{{ tx.payment.checkout_url }}" target="_blank" rel="noopener"
+                    class="btn btn-primary btn-lg btn-block">
+                    Bayar di Halaman Tripay →
+                </a>
+                {% endif %}
+                <form action="{{ url_for('checkout.check_payment_status', invoice_number=tx.invoice_number) }}"
+                    method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-lg btn-block">
+                        Cek Status Pembayaran Sekarang
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <form action="{{ url_for('checkout.confirm_payment', invoice_number=tx.invoice_number) }}" method="POST"
+                class="confirm-payment-form"
+                data-confirm="Konfirmasi bahwa Anda telah menyelesaikan simulasi pembayaran? Status akan berubah menjadi Menunggu Konfirmasi untuk diverifikasi admin.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="payer_note">Catatan Pembayaran / Nama Pengirim (Opsional)</label>
+                    <input type="text" id="payer_note" name="payer_note" class="form-control"
+                        placeholder="Contoh: Transfer a.n. Budi dari BCA">
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block">
+                    Saya Sudah Membayar (Konfirmasi Manual)
+                </button>
+            </form>
+            {% endif %}
+            {% else %}
+            <div class="payment-status-callout">
+                <p>Status pembayaran saat ini: <strong>{{ tx.payment_status }}</strong> • Status pengiriman: <strong>{{
+                        tx.delivery_status }}</strong></p>
+                <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                    class="btn btn-primary">
+                    Lihat Detail & Timeline Transaksi
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Kolom Kanan -->
+        <aside class="payment-side-col">
+            {% if tx.payment_status == 'Menunggu Pembayaran' and not is_gateway %}
+            <div class="card side-box">
+                <h3>Metode Pembayaran Lainnya</h3>
+                <p class="box-subtitle">Klik metode di bawah untuk mengganti saluran pembayaran:</p>
+                <div class="switch-method-list">
+                    {% for pm in payment_methods %}
+                    <form action="{{ url_for('checkout.change_payment_method', invoice_number=tx.invoice_number) }}"
+                        method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="payment_method" value="{{ pm.code }}">
+                        <button type="submit"
+                            class="switch-method-btn {% if tx.payment_method == pm.code %}active{% endif %}">
+                            <span>{{ pm.code }}</span>
+                            <small>{% if pm.fee > 0 %}+{{ pm.fee|rupiah }}{% else %}Gratis{% endif %}</small>
+                        </button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card side-box">
+                <h3>Ringkasan Pesanan</h3>
+                <div class="summary-line"><span>Game</span><strong>{{ tx.game.name }}</strong></div>
+                <div class="summary-line"><span>Produk</span><strong>{{ tx.primary_item_name }}</strong></div>
+                <div class="summary-line"><span>User ID</span><strong>{{ tx.game_user_id }}{% if tx.game_server_id %}
+                        ({{ tx.game_server_id }}){% endif %}</strong></div>
+                {% if tx.game_nickname %}
+                <div class="summary-line text-success"><span>Nickname</span><strong>{{ tx.game_nickname }}</strong>
+                </div>
+                {% endif %}
+                <div class="summary-line"><span>Harga</span><strong>{{ tx.subtotal|rupiah }}</strong></div>
+                {% if tx.discount_amount > 0 %}
+                <div class="summary-line text-success"><span>Diskon ({{ tx.voucher_code }})</span><strong>- {{
+                        tx.discount_amount|rupiah }}</strong></div>
+                {% endif %}
+                <div class="summary-line"><span>Biaya Layanan</span><strong>{{ tx.admin_fee|rupiah }}</strong></div>
+                <div class="summary-divider"></div>
+                <div class="summary-total-row">
+                    <span>Total</span>
+                    <strong>{{ tx.total_amount|rupiah }}</strong>
+                </div>
+                <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                    class="btn btn-outline btn-block btn-sm" style="margin-top: 12px;">
+                    Pantau Status Invoice
+                </a>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Game' if game else 'Tambah Game' }}{% endblock %}
+{% block page_title %}{{ 'Edit Game: ' + game.name if game else 'Tambah Game Baru' }}{% endblock %}
+{% block page_subtitle %}Lengkapi informasi game, konfigurasi form ID pemain, dan upload cover{% endblock %}
+
+{% block admin_content %}
+<div class="card admin-form-card">
+    <form action="{{ url_for('admin.game_edit', game_id=game.id) if game else url_for('admin.game_add') }}"
+        method="POST" enctype="multipart/form-data" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="name">Nama Game <span class="required">*</span></label>
+                <input type="text" id="name" name="name" class="form-control" value="{{ game.name if game else '' }}"
+                    placeholder="Contoh: Mobile Legends" required>
+            </div>
+            <div class="form-group">
+                <label for="slug">Slug URL (Opsional, otomatis dari nama)</label>
+                <input type="text" id="slug" name="slug" class="form-control" value="{{ game.slug if game else '' }}"
+                    placeholder="mobile-legends">
+            </div>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="category_id">Kategori Game <span class="required">*</span></label>
+                <select id="category_id" name="category_id" class="form-control" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if game and game.category_id==cat.id %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="publisher">Publisher / Developer</label>
+                <input type="text" id="publisher" name="publisher" class="form-control"
+                    value="{{ game.publisher if game and game.publisher else '' }}" placeholder="Contoh: Moonton">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Deskripsi Game</label>
+            <textarea id="description" name="description" rows="3" class="form-control"
+                placeholder="Deskripsi singkat layanan top-up game ini...">{{ game.description if game and game.description else '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="id_guide">Petunjuk Menemukan User ID</label>
+            <textarea id="id_guide" name="id_guide" rows="2" class="form-control"
+                placeholder="Contoh: Buka profil di pojok kiri atas game, lalu salin angka User ID dan Zone ID.">{{ game.id_guide if game and game.id_guide else '' }}</textarea>
+        </div>
+
+        <div class="form-section-divider">Konfigurasi Input Akun Pemain</div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="user_id_label">Label Input User ID</label>
+                <input type="text" id="user_id_label" name="user_id_label" class="form-control"
+                    value="{{ game.user_id_label if game else 'User ID' }}">
+            </div>
+            <div class="form-group">
+                <label for="user_id_placeholder">Placeholder User ID</label>
+                <input type="text" id="user_id_placeholder" name="user_id_placeholder" class="form-control"
+                    value="{{ game.user_id_placeholder if game else 'Masukkan User ID' }}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="requires_server_id" {% if game and game.requires_server_id %}checked{%
+                    endif %}>
+                <span>Game ini membutuhkan input Server ID / Zone ID</span>
+            </label>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="server_label">Label Server / Zone ID</label>
+                <input type="text" id="server_label" name="server_label" class="form-control"
+                    value="{{ game.server_label if game else 'Server ID / Zone ID' }}">
+            </div>
+            <div class="form-group">
+                <label for="server_placeholder">Placeholder Server / Zone ID</label>
+                <input type="text" id="server_placeholder" name="server_placeholder" class="form-control"
+                    value="{{ game.server_placeholder if game else 'Contoh: 1234' }}">
+            </div>
+        </div>
+
+        <div class="form-section-divider">Visual & Tampilan Katalog</div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="image">Upload Gambar Cover Game (PNG/JPG/WEBP, Maks 2MB)</label>
+                <input type="file" id="image" name="image" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+                {% if game and game.image_url %}
+                <div class="current-image-preview">
+                    <img src="{{ game.image_url }}" alt="{{ game.name }}">
+                    <span>Cover saat ini terpasang</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="accent_gradient">CSS Gradient Latar (Fallback Cover)</label>
+                <input type="text" id="accent_gradient" name="accent_gradient" class="form-control"
+                    value="{{ game.accent_gradient if game else 'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)' }}">
+            </div>
+        </div>
+
+        <div class="checkbox-grid-4">
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_active" {% if not game or game.is_active %}checked{% endif %}>
+                <span>Aktif di Katalog</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_popular" {% if game and game.is_popular %}checked{% endif %}>
+                <span>Label Populer</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_new" {% if game and game.is_new %}checked{% endif %}>
+                <span>Label Terbaru</span>
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_bestseller" {% if game and game.is_bestseller %}checked{% endif %}>
+                <span>Label Terlaris</span>
+            </label>
+        </div>
+
+        <div class="form-action-bar">
+            <a href="{{ url_for('admin.games_list') }}" class="btn btn-outline">Kembali</a>
+            <button type="submit" class="btn btn-primary">{{ 'Simpan Perubahan' if game else 'Simpan Game Baru'
+                }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

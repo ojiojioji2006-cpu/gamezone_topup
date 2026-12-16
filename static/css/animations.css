@@ -1,0 +1,47 @@
+/* ==========================================================================
+   GAMEZONE TOPUP — Lenis Smooth Scroll + GSAP & ScrollTrigger Styles
+   ========================================================================== */
+
+/* Wajib pakai clip (bukan hidden) agar Lenis & ScrollTrigger bekerja akurat */
+html,
+body {
+    overflow-x: clip !important;
+}
+
+/* Aturan resmi Lenis agar tidak bentrok dengan scroll-behavior bawaan CSS */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+    pointer-events: none;
+}
+
+/* ==================== GSAP WORD-BY-WORD MASK ==================== */
+.gz-word-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: 0.15em;
+    margin-bottom: -0.15em;
+    padding-top: 0.05em;
+    margin-top: -0.05em;
+}
+
+.gz-word {
+    display: inline-block;
+    will-change: transform, opacity;
+}

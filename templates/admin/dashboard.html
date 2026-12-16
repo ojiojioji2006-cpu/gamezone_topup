@@ -1,0 +1,245 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard Admin{% endblock %}
+{% block page_title %}Overview{% endblock %}
+{% block page_subtitle %}{% endblock %}
+
+{% block admin_content %}
+{% set success_rate = ((success_transactions * 100) // total_transactions) if total_transactions > 0 else 0 %}
+{% set gauge_dash = 126 %}
+{% set gauge_offset = gauge_dash - ((gauge_dash * success_rate) // 100) %}
+
+<div class="adm-bento-shell">
+    <!-- ==================== KOLOM UTAMA TENGAH ==================== -->
+    <div class="adm-bento-main">
+        <div class="adm-section-head">
+            <h1>Overview</h1>
+            <span class="adm-date-pill">Data Live SQLite</span>
+        </div>
+
+        <!-- 4 Kartu KPI Utama -->
+        <div class="admin-stats-grid">
+            <div class="card admin-stat-card">
+                <span class="stat-label">Total Omzet Terbayar</span>
+                <strong class="stat-value">{{ total_revenue|rupiah }}</strong>
+                <span class="stat-trend is-up">↗ Status Dibayar / Berhasil</span>
+            </div>
+
+            <div class="card admin-stat-card">
+                <span class="stat-label">Total Transaksi</span>
+                <strong class="stat-value">{{ total_transactions }}</strong>
+                <span class="stat-trend is-up">↗ {{ success_transactions }} berhasil • {{ pending_transactions }}
+                    pending</span>
+            </div>
+
+            <div class="card admin-stat-card adm-stat-gauge-card">
+                <div>
+                    <span class="stat-label">Rasio Sukses</span>
+                    <strong class="stat-value">{{ success_rate }}%</strong>
+                    <span class="stat-sub">{{ success_transactions }} dari {{ total_transactions }} order</span>
+                </div>
+                <svg class="adm-mini-gauge" viewBox="0 0 100 56" aria-hidden="true">
+                    <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#23262d" stroke-width="9"
+                        stroke-linecap="round" />
+                    <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#b9f85b" stroke-width="9"
+                        stroke-linecap="round" stroke-dasharray="{{ gauge_dash }}"
+                        stroke-dashoffset="{{ gauge_offset }}" />
+                </svg>
+            </div>
+
+            <div class="card admin-stat-card">
+                <span class="stat-label">Pengguna & Katalog</span>
+                <strong class="stat-value">{{ total_users }} <small>user</small></strong>
+                <span class="stat-trend is-neutral">{{ total_games }} game • {{ total_products }} item</span>
+            </div>
+        </div>
+
+        <!-- Baris Tengah: Grafik Transaksi + 2 Mini Metric -->
+        <div class="adm-mid-grid">
+            <div class="card admin-chart-card">
+                <div class="card-header-between">
+                    <div>
+                        <h2>Grafik Transaksi & Omzet</h2>
+                        <p class="box-subtitle" id="chartRevenueSummary">Statistik transaksi otomatis berdasarkan data
+                            SQLite</p>
+                    </div>
+                    <div class="chart-mode-switch">
+                        <button type="button" class="chart-tab-btn active" data-chart-mode="daily">7 Hari</button>
+                        <button type="button" class="chart-tab-btn" data-chart-mode="monthly">6 Bulan</button>
+                    </div>
+                </div>
+                <div class="chart-canvas-wrap">
+                    <canvas id="adminTxChart" height="235"></canvas>
+                </div>
+                <script id="adminChartData" type="application/json">{{ chart_data|tojson }}</script>
+            </div>
+
+            <div class="adm-mid-side">
+                <div class="adm-mini-pair">
+                    <div class="card adm-mini-card">
+                        <span class="adm-mini-icon is-lime">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2">
+                                <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <span class="stat-label">Order Sukses</span>
+                        <strong class="adm-mini-val">{{ success_transactions }}</strong>
+                        <span class="stat-sub">Selesai diproses</span>
+                    </div>
+                    <div class="card adm-mini-card">
+                        <span class="adm-mini-icon is-amber">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 7v5l3 2" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="stat-label">Perlu Verifikasi</span>
+                        <strong class="adm-mini-val">{{ pending_transactions }}</strong>
+                        <span class="stat-sub">Menunggu admin</span>
+                    </div>
+                </div>
+
+                <!-- Kartu CTA Hijau Emerald ala Referensi -->
+                <div class="card adm-promo-cta-card">
+                    <span class="adm-cta-pill">
+                        <span class="adm-cta-dot"></span>
+                        Aksi Cepat Operasional
+                    </span>
+                    <h3>Kelola Pesanan & Katalog</h3>
+                    <p>Verifikasi pembayaran masuk, tambah produk nominal baru, atau pantau tiket CS dari satu tempat.
+                    </p>
+                    <div class="adm-cta-actions">
+                        <a href="{{ url_for('admin.transactions_list') }}"
+                            class="btn btn-primary btn-sm btn-block">Kelola Semua Pesanan</a>
+                        <a href="{{ url_for('admin.product_add') }}" class="btn btn-outline btn-sm btn-block">+ Tambah
+                            Produk</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabel Transaksi Terbaru -->
+        <div class="card adm-recent-table-card">
+            <div class="card-header-between">
+                <h2>Transaksi Terbaru</h2>
+                <a href="{{ url_for('admin.transactions_list') }}" class="link-sm">Lihat Semua Pesanan →</a>
+            </div>
+
+            {% if recent_transactions %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice & Game</th>
+                            <th>User ID</th>
+                            <th>Total</th>
+                            <th>Bayar</th>
+                            <th>Kirim</th>
+                            <th>Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                        <tr>
+                            <td>
+                                <div class="adm-tx-cell">
+                                    <span class="adm-tx-avatar">{{ tx.game.name[:2]|upper }}</span>
+                                    <div>
+                                        <strong>{{ tx.invoice_number }}</strong>
+                                        <div class="text-muted-sm">{{ tx.game.name }} • {{ tx.primary_item_name }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ tx.game_user_id }}{% if tx.game_server_id %} ({{ tx.game_server_id }}){% endif %}
+                            </td>
+                            <td><strong>{{ tx.total_amount|rupiah }}</strong></td>
+                            <td><span class="badge {{ tx.payment_status|status_class }}">{{ tx.payment_status }}</span>
+                            </td>
+                            <td><span class="badge {{ tx.delivery_status|status_class }}">{{ tx.delivery_status
+                                    }}</span></td>
+                            <td>{{ tx.created_at|date_id(false) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">Belum ada transaksi yang masuk.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ==================== PANEL KANAN (NOTIFIKASI & AKTIVITAS) ==================== -->
+    <aside class="adm-right-rail" aria-label="Ringkasan Operasional">
+        <div class="adm-rail-section">
+            <h3 class="adm-rail-title">Notifications</h3>
+            <div class="adm-rail-list">
+                <a href="{{ url_for('admin.transactions_list', status='Menunggu Konfirmasi') }}" class="adm-rail-item">
+                    <span class="adm-rail-ico is-amber">!</span>
+                    <div class="adm-rail-copy">
+                        <strong>{{ pending_transactions }} Pesanan Pending</strong>
+                        <span>Perlu verifikasi pembayaran</span>
+                    </div>
+                </a>
+                <a href="{{ url_for('admin.settings') }}#support-tickets" class="adm-rail-item">
+                    <span class="adm-rail-ico is-lime">CS</span>
+                    <div class="adm-rail-copy">
+                        <strong>{{ open_support_count }} Tiket Bantuan Baru</strong>
+                        <span>Pesan pelanggan belum ditangani</span>
+                    </div>
+                </a>
+                <a href="{{ url_for('admin.users_list') }}" class="adm-rail-item">
+                    <span class="adm-rail-ico is-emerald">U</span>
+                    <div class="adm-rail-copy">
+                        <strong>{{ total_users }} Pengguna Terdaftar</strong>
+                        <span>Total akun member aktif</span>
+                    </div>
+                </a>
+                <a href="{{ url_for('admin.products_list') }}" class="adm-rail-item">
+                    <span class="adm-rail-ico is-muted">P</span>
+                    <div class="adm-rail-copy">
+                        <strong>{{ total_products }} Paket Produk</strong>
+                        <span>Tersedia di {{ total_games }} game</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="adm-rail-section">
+            <h3 class="adm-rail-title">Recent Activities</h3>
+            <div class="adm-rail-list">
+                {% for tx in recent_transactions[:4] %}
+                <div class="adm-rail-item is-static">
+                    <span class="adm-rail-avatar">{{ tx.game.name[:2]|upper }}</span>
+                    <div class="adm-rail-copy">
+                        <strong>{{ tx.game.name }} — {{ tx.total_amount|rupiah }}</strong>
+                        <span>{{ tx.payment_status }} • {{ tx.created_at|date_id(false) }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted-sm">Belum ada aktivitas transaksi.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="adm-rail-section">
+            <h3 class="adm-rail-title">Quick Shortcuts</h3>
+            <div class="adm-shortcut-list">
+                <a href="{{ url_for('admin.transactions_list') }}" class="adm-shortcut-item is-highlight">
+                    <span>Verifikasi Pesanan</span>
+                    <span>→</span>
+                </a>
+                <a href="{{ url_for('admin.vouchers_list') }}" class="adm-shortcut-item">
+                    <span>Kelola Voucher Promo</span>
+                    <span>→</span>
+                </a>
+                <a href="{{ url_for('admin.settings') }}#support-tickets" class="adm-shortcut-item">
+                    <span>Tiket Customer Service</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

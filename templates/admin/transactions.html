@@ -1,0 +1,225 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Kelola Pesanan{% endblock %}
+{% block page_title %}Manajemen Pesanan & Pengiriman{% endblock %}
+{% block page_subtitle %}Verifikasi pembayaran, pantau pengiriman supplier H2H, atau perbarui status pesanan{% endblock
+%}
+
+{% block admin_content %}
+<div class="card toolbar-card" style="margin-bottom: 20px;">
+    <div class="toolbar-flex">
+        <form action="{{ url_for('admin.transactions_list') }}" method="GET" class="inline-search-form">
+            <select name="status" class="form-control form-control-sm" onchange="this.form.submit()"
+                aria-label="Filter status pembayaran">
+                <option value="">Semua Status Pembayaran</option>
+                {% for st in payment_statuses %}
+                <option value="{{ st }}" {% if status_filter==st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="q" class="form-control form-control-sm"
+                placeholder="Cari invoice, email, User ID, game..." value="{{ q }}">
+            <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+            {% if status_filter or q %}
+            <a href="{{ url_for('admin.transactions_list') }}" class="btn btn-outline btn-sm">Reset</a>
+            {% endif %}
+        </form>
+        <a href="{{ url_for('admin.integrations') }}" class="btn btn-outline btn-sm">
+            Cek Status API & Saldo
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Invoice & Waktu</th>
+                    <th>Pembeli</th>
+                    <th>Game & Akun</th>
+                    <th>Total & Metode</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>
+                        <strong>
+                            <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                                target="_blank">
+                                {{ tx.invoice_number }}
+                            </a>
+                        </strong>
+                        <div class="text-muted-sm">{{ tx.created_at|date_id }}</div>
+                    </td>
+                    <td>
+                        <strong>{{ tx.buyer_email }}</strong>
+                        {% if tx.buyer_whatsapp %}
+                        <div class="text-muted-sm">WA: {{ tx.buyer_whatsapp }}</div>
+                        {% endif %}
+                        {% if tx.payment and tx.payment.payer_note %}
+                        <div class="text-muted-sm">Catatan: {{ tx.payment.payer_note }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ tx.game.name }}</strong> — {{ tx.primary_item_name }}
+                        <div class="text-muted-sm">
+                            ID: {{ tx.game_user_id }}{% if tx.game_server_id %} ({{ tx.game_server_id }}){% endif %}
+                            {% if tx.game_nickname %} • <strong class="text-success">{{ tx.game_nickname }}</strong>{%
+                            endif %}
+                        </div>
+                        {% if tx.supplier_sn %}
+                        <div class="text-muted-sm">SN: <code>{{ tx.supplier_sn }}</code></div>
+                        {% endif %}
+                        {% if tx.supplier_message %}
+                        <div class="text-muted-sm">{{ tx.supplier_message }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ tx.total_amount|rupiah }}</strong>
+                        <div class="text-muted-sm">{{ tx.payment_method }}</div>
+                        {% if tx.voucher_code %}
+                        <span class="badge badge-purple">{{ tx.voucher_code }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
+                            <span class="badge {{ tx.payment_status|status_class }}">{{ tx.payment_status }}</span>
+                            <span class="badge {{ tx.delivery_status|status_class }}">{{ tx.delivery_status }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="table-actions">
+                            <button type="button" class="btn btn-primary btn-xs js-open-tx-modal"
+                                data-action="{{ url_for('admin.transaction_update', tx_id=tx.id) }}"
+                                data-invoice="{{ tx.invoice_number }}" data-payment-status="{{ tx.payment_status }}"
+                                data-delivery-status="{{ tx.delivery_status }}"
+                                data-admin-note="{{ tx.admin_note or '' }}">
+                                Proses
+                            </button>
+
+                {% if tx.payment_status in ['Dibayar', 'Diproses'] and (not tx.is_dispatched or tx.delivery_status == 'Gagal') %}
+                <form action="{{ url_for('admin.transaction_dispatch_supplier', tx_id=tx.id) }}" method="POST"
+                    data-confirm="Teruskan pesanan {{ tx.invoice_number }} ke API Supplier sekarang?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-xs">
+                        {{ 'Retry Supplier' if tx.delivery_status == 'Gagal' else 'Kirim Supplier' }}
+                    </button>
+                </form>
+                {% elif tx.is_dispatched and tx.delivery_status == 'Sedang Diproses' %}
+                <form action="{{ url_for('admin.transaction_check_status', tx_id=tx.id) }}" method="POST"
+                    data-confirm="Cek status terbaru pesanan {{ tx.invoice_number }} ke Digiflazz?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-xs">
+                        Cek Status
+                    </button>
+                </form>
+                {% endif %}
+
+                            <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                                target="_blank" class="btn btn-outline btn-xs">
+                                Detail
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <nav class="pagination" aria-label="Navigasi halaman">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('admin.transactions_list', page=pagination.prev_num, status=status_filter, q=q) }}"
+            class="page-btn">«</a>
+        {% endif %}
+        {% for p in pagination.iter_pages() %}
+        {% if p %}
+        <a href="{{ url_for('admin.transactions_list', page=p, status=status_filter, q=q) }}"
+            class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+        {% else %}
+        <span class="page-dots">...</span>
+        {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <a href="{{ url_for('admin.transactions_list', page=pagination.next_num, status=status_filter, q=q) }}"
+            class="page-btn">»</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state-box">
+        <h3>Belum Ada Pesanan</h3>
+        <p>Transaksi yang dibuat oleh pelanggan akan muncul di tabel ini.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Update Status Pesanan -->
+<div class="modal-backdrop" id="txUpdateModal" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+        <div class="modal-header">
+            <h3 id="txModalTitle">Proses Pesanan <span id="txModalInvoice"></span></h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="Tutup">×</button>
+        </div>
+        <form id="txUpdateForm" method="POST" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body stack-form">
+                <div class="form-group">
+                    <label for="modal_payment_status">Status Pembayaran</label>
+                    <select id="modal_payment_status" name="payment_status" class="form-control" required>
+                        {% for st in payment_statuses %}
+                        <option value="{{ st }}">{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="modal_delivery_status">Status Pengiriman</label>
+                    <select id="modal_delivery_status" name="delivery_status" class="form-control" required>
+                        {% for st in delivery_statuses %}
+                        <option value="{{ st }}">{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="modal_admin_note">Catatan Admin (Opsional)</label>
+                    <textarea id="modal_admin_note" name="admin_note" rows="3" class="form-control"
+                        placeholder="Contoh: Pembayaran terverifikasi, diamond sudah terkirim."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline btn-sm" data-modal-close>Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Status Pesanan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modal = document.getElementById("txUpdateModal");
+        const form = document.getElementById("txUpdateForm");
+        const invoiceLabel = document.getElementById("txModalInvoice");
+        const paySelect = document.getElementById("modal_payment_status");
+        const delSelect = document.getElementById("modal_delivery_status");
+        const noteInput = document.getElementById("modal_admin_note");
+
+        document.querySelectorAll(".js-open-tx-modal").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                form.setAttribute("action", btn.getAttribute("data-action"));
+                invoiceLabel.textContent = btn.getAttribute("data-invoice") || "";
+                paySelect.value = btn.getAttribute("data-payment-status") || "";
+                delSelect.value = btn.getAttribute("data-delivery-status") || "";
+                noteInput.value = btn.getAttribute("data-admin-note") || "";
+                modal.classList.add("open");
+                modal.setAttribute("aria-hidden", "false");
+            });
+        });
+    });
+</script>
+{% endblock %}

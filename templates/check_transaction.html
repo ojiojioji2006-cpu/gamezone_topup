@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Cek Transaksi{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Beranda</a>
+        <span>/</span>
+        <span class="current">Cek Transaksi</span>
+    </nav>
+
+    <div class="card check-tx-hero">
+        <h1>Lacak Status Pesanan Anda</h1>
+        <p>Masukkan <strong>Nomor Invoice</strong> (contoh: INV2026...) atau <strong>Email</strong> yang digunakan saat
+            checkout.</p>
+        <form action="{{ url_for('transactions.check_transaction') }}" method="POST" class="check-tx-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="keyword" class="form-control form-control-lg" value="{{ keyword }}"
+                placeholder="Masukkan Nomor Invoice atau Email..." required>
+            <button type="submit" class="btn btn-primary btn-lg">Cari Transaksi</button>
+        </form>
+    </div>
+
+    {% if searched %}
+    {% if results %}
+    <div class="tx-results-list">
+        {% for tx in results %}
+        <div class="card tx-result-card">
+            <div class="tx-result-top">
+                <div>
+                    <span class="tx-invoice-tag">{{ tx.invoice_number }}</span>
+                    <span class="tx-date">{{ tx.created_at|date_id }}</span>
+                </div>
+                <div class="tx-status-group">
+                    <span class="badge {{ tx.payment_status|status_class }}">Bayar: {{ tx.payment_status }}</span>
+                    <span class="badge {{ tx.delivery_status|status_class }}">Kirim: {{ tx.delivery_status }}</span>
+                </div>
+            </div>
+
+            <div class="tx-result-grid">
+                <div>
+                    <span class="label-muted">Game & Produk</span>
+                    <strong>{{ tx.game.name }} — {{ tx.primary_item_name }}</strong>
+                </div>
+                <div>
+                    <span class="label-muted">User ID</span>
+                    <strong>{{ tx.game_user_id }}{% if tx.game_server_id %} ({{ tx.game_server_id }}){% endif
+                        %}</strong>
+                </div>
+                <div>
+                    <span class="label-muted">Metode Pembayaran</span>
+                    <strong>{{ tx.payment_method }}</strong>
+                </div>
+                <div>
+                    <span class="label-muted">Total Pembayaran</span>
+                    <strong class="text-primary">{{ tx.total_amount|rupiah }}</strong>
+                </div>
+            </div>
+
+            <!-- Mini Timeline Preview -->
+            <div class="timeline-horizontal">
+                {% for step in tx.timeline_steps %}
+                <div
+                    class="timeline-h-step {% if step.done %}done{% endif %} {% if step.active %}active{% endif %} {% if step.failed %}failed{% endif %}">
+                    <span class="timeline-dot"></span>
+                    <span class="timeline-h-label">{{ step.title }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="tx-result-actions">
+                {% if tx.payment_status == 'Menunggu Pembayaran' %}
+                <a href="{{ url_for('checkout.payment_page', invoice_number=tx.invoice_number) }}"
+                    class="btn btn-primary btn-sm">Lanjutkan Pembayaran</a>
+                {% endif %}
+                <a href="{{ url_for('transactions.detail', invoice_number=tx.invoice_number) }}"
+                    class="btn btn-outline btn-sm">Lihat Detail Lengkap</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state-box">
+        <div class="empty-state-icon">🔍</div>
+        <h3>Transaksi Tidak Ditemukan</h3>
+        <p>Periksa kembali penulisan nomor invoice atau alamat email yang Anda gunakan saat melakukan pemesanan.</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="card info-guide-card">
+        <h3>Tips Pelacakan Transaksi</h3>
+        <ul>
+            <li>Simpan nomor invoice setelah Anda menekan tombol <strong>Buat Pesanan</strong>.</li>
+            <li>Jika Anda sudah memiliki akun dan login saat transaksi, seluruh riwayat tersimpan otomatis di menu
+                <strong>Dashboard → Riwayat Transaksi</strong>.</li>
+            <li>Apabila mengalami kendala, hubungi kami melalui halaman <a
+                    href="{{ url_for('support.help_center') }}">Customer Service</a> dengan menyertakan nomor invoice.
+            </li>
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Customer Service & Bantuan{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Beranda</a>
+        <span>/</span>
+        <span class="current">Bantuan</span>
+    </nav>
+
+    <div class="page-header-row">
+        <div>
+            <h1 class="page-title">Pusat Bantuan & Customer Service</h1>
+            <p class="page-subtitle">Kami siap membantu menyelesaikan kendala transaksi maupun pertanyaan akun Anda.</p>
+        </div>
+    </div>
+
+    <div class="support-layout">
+        <!-- Kolom Kiri: Kontak Cepat & FAQ -->
+        <div class="support-info-col">
+            <div class="card whatsapp-card">
+                <div class="wa-header">
+                    <div class="wa-icon">WA</div>
+                    <div>
+                        <h3>WhatsApp Customer Service</h3>
+                        <p>Chat langsung dengan tim layanan pelanggan kami</p>
+                    </div>
+                </div>
+                <div class="wa-number">+{{ site_settings.contact_whatsapp }}</div>
+                <a href="https://wa.me/6281394648225?text=Min%20Ada%20Kendala%0ANomor%20Invoice%20%3A%20%0AJelaskan%20kendala%20%3A%20"
+                    target="_blank" rel="noopener" class="btn btn-whatsapp btn-block">
+                    Chat Sekarang via WhatsApp
+                </a>
+                <p class="wa-meta">Email layanan: <a href="mailto:{{ site_settings.contact_email }}">{{
+                        site_settings.contact_email }}</a></p>
+            </div>
+
+            <div class="card">
+                <h2 class="card-section-title">Pertanyaan Umum (FAQ)</h2>
+                <div class="faq-list faq-compact">
+                    {% for faq in faqs %}
+                    <div class="faq-item">
+                        <button type="button" class="faq-question">
+                            <span>{{ faq.q }}</span>
+                            <span class="faq-icon">+</span>
+                        </button>
+                        <div class="faq-answer">
+                            <p>{{ faq.a }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Formulir Tiket Bantuan -->
+        <div class="card support-form-card">
+            <h2>Form Bantuan Pelanggan</h2>
+            <p class="box-subtitle">Kirimkan detail kendala Anda. Sertakan nomor invoice jika berkaitan dengan pesanan.
+            </p>
+
+            <form action="{{ url_for('support.help_center') }}" method="POST" class="stack-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="sup_name">Nama Lengkap <span class="required">*</span></label>
+                    <input type="text" id="sup_name" name="name" class="form-control"
+                        value="{{ current_user.full_name if current_user else '' }}"
+                        placeholder="Masukkan nama lengkap Anda" required>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="sup_email">Alamat Email <span class="required">*</span></label>
+                        <input type="email" id="sup_email" name="email" class="form-control"
+                            value="{{ current_user.email if current_user else '' }}" placeholder="nama@email.com"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sup_invoice">Nomor Transaksi / Invoice (Opsional)</label>
+                        <input type="text" id="sup_invoice" name="invoice_number" class="form-control"
+                            placeholder="Contoh: INV20261201ABC123">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="sup_category">Kategori Masalah <span class="required">*</span></label>
+                    <select id="sup_category" name="category" class="form-control" required>
+                        <option value="">-- Pilih Kategori Masalah --</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="sup_message">Pesan & Kronologi <span class="required">*</span></label>
+                    <textarea id="sup_message" name="message" rows="5" class="form-control"
+                        placeholder="Jelaskan kendala atau pertanyaan Anda secara rinci..." minlength="10"
+                        required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block">Kirim Pesan Bantuan</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

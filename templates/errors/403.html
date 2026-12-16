@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}403 Akses Ditolak{% endblock %}
+
+{% block content %}
+<div class="container error-page-wrap">
+    <div class="card error-card">
+        <div class="error-code">403</div>
+        <h1>Akses Ditolak</h1>
+        <p>Maaf, Anda tidak memiliki izin untuk mengakses halaman ini. Halaman dashboard admin hanya dapat dibuka oleh
+            akun dengan hak akses Administrator.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+            <a href="{{ url_for('games.catalog') }}" class="btn btn-outline">Jelajahi Game</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

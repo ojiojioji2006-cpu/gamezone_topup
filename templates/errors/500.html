@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}500 Gangguan Server{% endblock %}
+
+{% block content %}
+<div class="container error-page-wrap">
+    <div class="card error-card">
+        <div class="error-code">500</div>
+        <h1>Terjadi Gangguan Internal</h1>
+        <p>Maaf, server mengalami kendala saat memproses permintaan Anda. Silakan coba beberapa saat lagi atau hubungi
+            tim Customer Service.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Kembali ke Beranda</a>
+            <a href="{{ url_for('support.help_center') }}" class="btn btn-outline">Hubungi Bantuan</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

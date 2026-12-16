@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}{{ site_settings.site_name }}{% endblock %} — {{ site_settings.site_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voxel-theme.css') }}">
+</head>
+
+<body>
+    <!-- Navbar Sticky -->
+    <header class="navbar" id="mainNavbar">
+        <div class="container navbar-inner">
+            <a href="{{ url_for('main.index') }}" class="brand-logo" aria-label="{{ site_settings.site_name }}">
+                {% if site_settings.get('site_logo') %}
+                <img src="{{ site_settings.get('site_logo') }}" alt="{{ site_settings.site_name }}"
+                    class="brand-logo-img">
+                {% else %}
+                <span class="brand-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="2" y="6" width="20" height="12" rx="6" stroke="currentColor" stroke-width="2" />
+                        <path d="M7 12H11M9 10V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        <circle cx="15.5" cy="11" r="1" fill="currentColor" />
+                        <circle cx="17.5" cy="13" r="1" fill="currentColor" />
+                    </svg>
+                </span>
+                {% endif %}
+                <span class="brand-text">
+                    <span class="brand-primary">GameZone</span>
+                    <span class="brand-accent">TOPUP</span>
+                </span>
+            </a>
+
+            <nav class="nav-links" aria-label="Navigasi Utama">
+                <a href="{{ url_for('main.index') }}"
+                    class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}">Beranda</a>
+                <a href="{{ url_for('games.catalog') }}"
+                    class="nav-link {% if request.blueprint == 'games' %}active{% endif %}">Semua Game</a>
+                <a href="{{ url_for('main.promo') }}"
+                    class="nav-link {% if request.endpoint == 'main.promo' %}active{% endif %}">Promo</a>
+                <a href="{{ url_for('transactions.check_transaction') }}"
+                    class="nav-link {% if request.blueprint == 'transactions' %}active{% endif %}">Cek Transaksi</a>
+                <a href="{{ url_for('support.help_center') }}"
+                    class="nav-link {% if request.blueprint == 'support' %}active{% endif %}">Bantuan</a>
+            </nav>
+
+            <div class="nav-actions">
+                <form action="{{ url_for('games.catalog') }}" method="GET" class="nav-search-form">
+                    <input type="text" name="q" placeholder="Cari game..." value="{{ request.args.get('q', '') }}"
+                        aria-label="Cari game">
+                    <button type="submit" aria-label="Cari">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+                            <path d="M20 20L16.5 16.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </form>
+
+                {% if current_user %}
+                <div class="user-menu-wrapper">
+                    {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline btn-sm">Admin Panel</a>
+                    {% endif %}
+                    <a href="{{ url_for('user.dashboard') }}" class="user-chip">
+                        <span class="user-avatar-sm">{{ current_user.initials }}</span>
+                        <span class="user-chip-name">{{ current_user.full_name.split()[0] }}</span>
+                        {% if unread_notif_count > 0 %}
+                        <span class="notif-dot">{{ unread_notif_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-sm">Login</a>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Daftar</a>
+                {% endif %}
+
+                <button type="button" class="mobile-menu-btn" id="mobileMenuToggle" aria-label="Buka menu navigasi">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Slide-down Menu -->
+        <div class="mobile-drawer" id="mobileDrawer">
+            <div class="container mobile-drawer-inner">
+                <form action="{{ url_for('games.catalog') }}" method="GET" class="mobile-search-form">
+                    <input type="text" name="q" placeholder="Cari game favorit kamu...">
+                    <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+                </form>
+                <div class="mobile-drawer-links">
+                    <a href="{{ url_for('main.index') }}">Beranda</a>
+                    <a href="{{ url_for('games.catalog') }}">Semua Game</a>
+                    <a href="{{ url_for('main.promo') }}">Promo & Voucher</a>
+                    <a href="{{ url_for('transactions.check_transaction') }}">Cek Transaksi</a>
+                    <a href="{{ url_for('support.help_center') }}">Customer Service</a>
+                </div>
+                <div class="mobile-drawer-auth">
+                    {% if current_user %}
+                    <a href="{{ url_for('user.dashboard') }}" class="btn btn-primary btn-block">Dashboard Saya</a>
+                    {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline btn-block">Dashboard Admin</a>
+                    {% endif %}
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-block">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-block">Daftar Akun</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Container untuk Flash Messages -->
+    <div class="toast-container" id="toastContainer" aria-live="polite">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="toast toast-{{ category }}" role="alert">
+            <div class="toast-content">{{ message }}</div>
+            <button type="button" class="toast-close" aria-label="Tutup">×</button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer Profesional -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand-col">
+                    <a href="{{ url_for('main.index') }}" class="brand-logo">
+                        <span class="brand-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                <rect x="2" y="6" width="20" height="12" rx="6" stroke="currentColor"
+                                    stroke-width="2" />
+                                <path d="M7 12H11M9 10V14" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" />
+                                <circle cx="15.5" cy="11" r="1" fill="currentColor" />
+                                <circle cx="17.5" cy="13" r="1" fill="currentColor" />
+                            </svg>
+                        </span>
+                        <span class="brand-text">
+                            <span class="brand-primary">GameZone</span>
+                            <span class="brand-accent">TOPUP</span>
+                        </span>
+                    </a>
+                    <p class="footer-desc">
+                        Platform top-up game online dan voucher digital modern untuk gamer Indonesia.
+                        Transparan, mudah digunakan, dengan pantauan status transaksi real-time.
+                    </p>
+                    <div class="footer-payment-pills">
+                        <span>QRIS</span>
+                        <span>DANA</span>
+                        <span>OVO</span>
+                        <span>GoPay</span>
+                        <span>ShopeePay</span>
+                        <span>BCA</span>
+                        <span>BRI</span>
+                        <span>Mandiri</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Menu Utama</h4>
+                    <ul class="footer-list">
+                        <li><a href="{{ url_for('main.index') }}">Beranda</a></li>
+                        <li><a href="{{ url_for('games.catalog') }}">Katalog Semua Game</a></li>
+                        <li><a href="{{ url_for('main.promo') }}">Promo & Voucher</a></li>
+                        <li><a href="{{ url_for('transactions.check_transaction') }}">Cek Transaksi</a></li>
+                        <li><a href="{{ url_for('support.help_center') }}">Pusat Bantuan</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Akun Pengguna</h4>
+                    <ul class="footer-list">
+                        {% if current_user %}
+                        <li><a href="{{ url_for('user.dashboard') }}">Dashboard Pengguna</a></li>
+                        <li><a href="{{ url_for('user.history') }}">Riwayat Transaksi</a></li>
+                        <li><a href="{{ url_for('user.profile') }}">Profil & Keamanan</a></li>
+                        {% else %}
+                        <li><a href="{{ url_for('auth.login') }}">Login Akun</a></li>
+                        <li><a href="{{ url_for('auth.register') }}">Daftar Member Baru</a></li>
+                        <li><a href="{{ url_for('auth.forgot_password') }}">Lupa Password</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="footer-heading">Kontak Layanan</h4>
+                    <ul class="footer-list">
+                        <li>WhatsApp: <a
+                                href="https://wa.me/6281394648225?text=Min%20Ada%20Kendala%0ANomor%20Invoice%20%3A%20%0AJelaskan%20kendala%20%3A%20"
+                                target="_blank" rel="noopener">+{{ site_settings.contact_whatsapp }}</a></li>
+                        <li>Email: <a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email
+                                }}</a></li>
+                        <li>Jam Operasional: Setiap Hari, 08:00 - 23:00 WIB</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© {{ now_year }} {{ site_settings.site_name }}. Seluruh hak cipta dilindungi.</p>
+                <p class="footer-note">Platform e-commerce digital berbasis Flask & SQLite — Mode Simulasi & Verifikasi
+                    Manual Admin.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Bawah Mobile">
+        <a href="{{ url_for('main.index') }}"
+            class="bottom-nav-item {% if request.endpoint == 'main.index' %}active{% endif %}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            </svg>
+            <span>Beranda</span>
+        </a>
+        <a href="{{ url_for('games.catalog') }}"
+            class="bottom-nav-item {% if request.blueprint == 'games' %}active{% endif %}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="6" width="18" height="12" rx="5" stroke="currentColor" stroke-width="2" />
+                <path d="M8 12H12M10 10V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>Game</span>
+        </a>
+        <a href="{{ url_for('main.promo') }}"
+            class="bottom-nav-item {% if request.endpoint == 'main.promo' %}active{% endif %}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M4 9V6C4 5.45 4.45 5 5 5H19C19.55 5 20 5.45 20 6V9C18.34 9 17 10.34 17 12C17 13.66 18.34 15 20 15V18C20 18.55 19.55 19 19 19H5C4.45 19 4 18.55 4 18V15C5.66 15 7 13.66 7 12C7 10.34 5.66 9 4 9Z"
+                    stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span>Promo</span>
+        </a>
+        <a href="{{ url_for('transactions.check_transaction') }}"
+            class="bottom-nav-item {% if request.blueprint == 'transactions' %}active{% endif %}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path
+                    d="M9 5H7C5.9 5 5 5.9 5 7V19C5 20.1 5.9 21 7 21H17C18.1 21 19 20.1 19 19V7C19 5.9 18.1 5 17 5H15M9 5C9 6.1 9.9 7 11 7H13C14.1 7 15 6.1 15 5M9 5C9 3.9 9.9 3 11 3H13C14.1 3 15 3.9 15 5"
+                    stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span>Transaksi</span>
+        </a>
+        <a href="{{ url_for('user.dashboard') if current_user else url_for('auth.login') }}"
+            class="bottom-nav-item {% if request.blueprint in ['user', 'auth'] %}active{% endif %}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
+                <path d="M4 20C4 16.69 7.58 14 12 14C16.42 14 20 16.69 20 20" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" />
+            </svg>
+            <span>Akun</span>
+        </a>
+    </nav>
+
+    <!-- Modal Konfirmasi Global -->
+    <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">Konfirmasi Tindakan</h3>
+                <button type="button" class="modal-close" data-modal-close>×</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmModalMessage">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-modal-close>Batal</button>
+                <button type="button" class="btn btn-primary" id="confirmModalAccept">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+</body>
+
+</html>
